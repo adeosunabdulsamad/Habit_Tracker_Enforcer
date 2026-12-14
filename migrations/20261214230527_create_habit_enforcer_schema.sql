@@ -82,7 +82,13 @@ create policy "checkins_insert_own" on public.checkins for insert
   );
 create policy "checkins_update_own" on public.checkins for update
   to authenticated using ((select auth.uid()) = owner_id)
-  with check ((select auth.uid()) = owner_id);
+  with check (
+    (select auth.uid()) = owner_id
+    and exists (
+      select 1 from public.habits h
+      where h.id = habit_id and h.owner_id = (select auth.uid())
+    )
+  );
 create policy "checkins_delete_own" on public.checkins for delete
   to authenticated using ((select auth.uid()) = owner_id);
 
@@ -118,7 +124,13 @@ create policy "strikes_insert_own" on public.strikes for insert
   );
 create policy "strikes_update_own" on public.strikes for update
   to authenticated using ((select auth.uid()) = owner_id)
-  with check ((select auth.uid()) = owner_id);
+  with check (
+    (select auth.uid()) = owner_id
+    and exists (
+      select 1 from public.habits h
+      where h.id = habit_id and h.owner_id = (select auth.uid())
+    )
+  );
 create policy "strikes_delete_own" on public.strikes for delete
   to authenticated using ((select auth.uid()) = owner_id);
 

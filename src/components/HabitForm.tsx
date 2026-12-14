@@ -38,6 +38,7 @@ export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) 
   const [emoji, setEmoji] = useState(EMOJI_PRESETS[0])
   const [color, setColor] = useState<HabitColor>('lime')
   const [days, setDays] = useState<number[]>(ALL_DAYS)
+  const [customMode, setCustomMode] = useState(false)
   const [stake, setStake] = useState(10)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -48,12 +49,13 @@ export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) 
     setEmoji(initial?.emoji ?? EMOJI_PRESETS[0])
     setColor(initial?.color ?? 'lime')
     setDays(initial?.days ?? ALL_DAYS)
+    setCustomMode(presetOf(initial?.days ?? ALL_DAYS) === 'custom')
     setStake(initial?.stake ?? 10)
     setError(null)
     setBusy(false)
   }, [open, initial])
 
-  const preset = presetOf(days)
+  const preset = customMode ? 'custom' : presetOf(days)
 
   const toggleDay = (day: number) => {
     setDays((current) =>
@@ -188,8 +190,10 @@ export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) 
                 type="button"
                 onClick={() => {
                   if (entry.key === 'custom') {
-                    setDays((current) => (current.length === 0 ? WEEKDAYS_ONLY : current))
+                    setCustomMode(true)
+                    if (days.length === 0) setDays(WEEKDAYS_ONLY)
                   } else {
+                    setCustomMode(false)
                     setDays(entry.days)
                   }
                 }}

@@ -22,7 +22,8 @@ export function Heatmap({
           {cells.map((cell) => {
             const complete = cell.scheduled > 0 && cell.done === cell.scheduled
             const partial = cell.done > 0 && !complete
-            const pendingToday = cell.date === today && cell.done === 0 && cell.scheduled > 0
+            const pendingToday =
+              cell.date === today && cell.done === 0 && cell.skipped === 0 && cell.scheduled > 0
             return (
               <div
                 key={cell.date}

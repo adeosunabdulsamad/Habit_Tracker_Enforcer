@@ -27,10 +27,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { profile, habits, checkins, strikes, signOut } = useApp()
   const today = todayKey()
   const integrity = computeIntegrity(habits, checkins, strikes)
-  const bestStreak = habits.reduce(
-    (best, habit) => Math.max(best, habitStats(habit, checkins, today).currentStreak),
-    0,
-  )
+  const bestStreak = habits
+    .filter((habit) => !habit.archived_at)
+    .reduce((best, habit) => Math.max(best, habitStats(habit, checkins, today).currentStreak), 0)
   const unresolved = strikes.filter((strike) => !strike.resolved).length
   const lockdown = lockdownState(profile?.enforcement_level ?? 'strict', strikes)
 
