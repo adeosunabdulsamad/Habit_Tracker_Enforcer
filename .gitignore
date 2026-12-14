@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.amplify
+.secrets
+amplify.local.json
+.env
+.env.*
+*.local
+.DS_Store
+Thumbs.db
+playwright-report
+test-results
+
+.secrets/
+/amplify.local.json
