@@ -13,7 +13,7 @@ when you fall behind.
 
 ![Dashboard](docs/screenshot-dashboard.png)
 
-## Why it exists
+## Why it exists 
 
 Most habit trackers are polite. They show an empty square, a gentle streak counter, and let you
 quietly abandon the thing you said mattered. Habit Enforcer treats a commitment like a contract:
