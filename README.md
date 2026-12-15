@@ -6,7 +6,8 @@ when you fall behind.
 > Built for the [AWS Amplify Your Ideas](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas)
 > hackathon · Category: **#daily-life-enhancement**
 
-- **Live app:** _added after the first production deploy_
+- **Live app (preview):** https://preview-nhyo--habit-enforcer.amplify.app
+- **Source:** https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer
 - **Demo video:** `docs/DEMO_SCRIPT.md` (recording script)
 - **Build article:** `docs/ARTICLE.md` (submission draft)
 

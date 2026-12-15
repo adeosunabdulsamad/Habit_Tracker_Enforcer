@@ -49,6 +49,19 @@ aws amplifygen3 deploy           # preview deploy (production needs the user's e
 - Demo mode (`enterDemo` + `seedDemoData`) creates a real account and seeds two unresolved breaches so
   the Strict contract opens in lockdown. Keep the demo seed in sync with schema changes.
 
+## Deployment facts
+
+- Amplify app `habit-enforcer` in `us-east-1`, account `026090525382`.
+- Preview: https://preview-nhyo--habit-enforcer.amplify.app (environment `preview`, branch
+  `source-upload`, backend `https://source-upload-1fef4f--habit-enforcer.backend.amplify.app`).
+- Production is **not deployed**; it needs the user's explicit yes before
+  `aws amplifygen3 deploy -e production`.
+- GitHub: https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer (public, `main`).
+- The deployed build has `AMPLIFY_BACKEND_URL` / `AMPLIFY_BACKEND_PUBLISHABLE_KEY` injected by
+  Amplify at build time; never hard-code them.
+- Local RLS was verified with two accounts: cross-user reads return zero rows and cross-user
+  check-in/strike inserts are refused. Re-run that check after any policy change.
+
 ## Submission checklist
 
 Live public URL, GitHub repo with README, demo video under 3 minutes, 500+ word Builder Center
