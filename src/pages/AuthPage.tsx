@@ -3,23 +3,23 @@ import { ArrowRight, Check, Flame, ShieldAlert, Target } from 'lucide-react'
 import { errorMessage } from '../lib/backend'
 import { useApp } from '../state/AppData'
 import { Logo } from '../components/Logo'
-import { cn, btnPrimary, btnSecondary, inputClass, labelClass } from '../lib/ui'
+import { Button, Card, Input } from '../components/Primitives'
 
 const FEATURES = [
   {
     icon: Target,
-    title: 'Sign a real contract',
-    body: 'Every commitment gets a schedule and a stake. No vague intentions, no guilt-free ghosting.',
+    title: 'Make a specific commitment',
+    body: 'Set the days and the stake before you begin.',
   },
   {
     icon: Flame,
-    title: 'Earn integrity',
-    body: 'Check-ins build points and streaks. Missed days become breaches, not blank calendar squares.',
+    title: 'Keep an honest record',
+    body: 'Check-ins, skips, and missed days stay visible.',
   },
   {
     icon: ShieldAlert,
-    title: 'Face the Enforcer',
-    body: 'Too many unresolved breaches and the app locks until you serve a penance. The tracker has teeth.',
+    title: 'Know the consequence',
+    body: 'Choose how many open breaches your contract allows.',
   },
 ]
 
@@ -68,143 +68,109 @@ export function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative flex flex-col justify-between overflow-hidden border-b border-line p-6 sm:p-10 lg:border-b-0 lg:border-r lg:p-14">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-32 top-1/3 size-[34rem] rounded-full bg-lime/[0.06] blur-3xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 bottom-0 size-80 rounded-full bg-rose/[0.05] blur-3xl"
-        />
-
-        <div className="relative">
+    <main className="auth-page">
+      <div className="auth-layout">
+        <section className="auth-intro" aria-labelledby="auth-intro-title">
           <Logo to="/" />
-        </div>
-
-        <div className="relative mt-14 max-w-2xl lg:mt-0">
-          <p className="mb-5 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.24em] text-lime">
-            <span className="size-1.5 rounded-full bg-lime" />
-            The habit tracker with teeth
-          </p>
-          <h1 className="font-display text-[clamp(3.2rem,7vw,6.5rem)] leading-[0.9] tracking-tight text-bone">
-            Discipline needs
-            <br />
-            <span className="italic text-lime">a witness.</span>
-          </h1>
-          <p className="mt-7 max-w-lg text-[15px] leading-relaxed text-muted">
-            Habit Enforcer is not another gentle streak counter. It is a contract: you choose the
-            commitments, the schedule, and the stake — then it holds you to them.
-          </p>
-
-          <div className="mt-10 grid gap-4 sm:grid-cols-3">
-            {FEATURES.map((feature) => (
-              <div key={feature.title} className="border-t border-line pt-4">
-                <feature.icon size={17} className="text-lime" />
-                <h2 className="mt-3 font-display text-xl leading-tight text-bone">{feature.title}</h2>
-                <p className="mt-2 text-xs leading-relaxed text-muted">{feature.body}</p>
-              </div>
-            ))}
+          <div className="auth-intro-copy">
+            <p className="page-kicker">A practice, made visible</p>
+            <h1 id="auth-intro-title">Build habits you can stand behind.</h1>
+            <p className="auth-intro-description">
+              Habit Enforcer turns intentions into commitments with a clear schedule, an honest
+              record, and consequences you choose.
+            </p>
+            <ul className="auth-feature-list">
+              {FEATURES.map((feature) => (
+                <li key={feature.title}>
+                  <span className="auth-feature-icon"><feature.icon size={18} aria-hidden="true" /></span>
+                  <span>
+                    <strong>{feature.title}</strong>
+                    <span>{feature.body}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
+          <p className="auth-footnote">Private by account · Built with AWS Amplify Gen 3</p>
+        </section>
 
-        <div className="relative mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted lg:mt-0">
-          <span>Built with AWS Amplify Gen 3</span>
-          <span className="hidden sm:inline">·</span>
-          <span>Amplify Your Ideas 2026</span>
-          <span className="hidden sm:inline">·</span>
-          <span>Free-tier, live, and a little mean</span>
-        </div>
-      </section>
-
-      <section className="flex items-center justify-center p-5 sm:p-10">
-        <div className="w-full max-w-md">
-          <div className="rounded-3xl border border-line bg-coal p-6 shadow-2xl sm:p-8">
-            <p className={labelClass}>Enter the contract</p>
-            <h2 className="mt-2 font-display text-4xl leading-none text-bone">
-              {mode === 'signin' ? 'Welcome back.' : 'Make it official.'}
+        <section className="auth-form-region" aria-labelledby="auth-form-title">
+          <Card className="auth-card">
+            <p className="section-kicker">Your account</p>
+            <h2 id="auth-form-title" className="auth-form-title">
+              {mode === 'signin' ? 'Welcome back' : 'Create your account'}
             </h2>
+            <p className="auth-form-description">
+              {mode === 'signin'
+                ? 'Sign in to review today’s commitments.'
+                : 'Start with a name, email, and password.'}
+            </p>
 
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={startDemo}
               disabled={demoBusy || busy}
-              className={cn(btnSecondary, 'mt-6 w-full justify-between border-lime/40 text-lime hover:bg-lime/5')}
+              className="auth-demo-button"
             >
-              <span>{demoBusy ? 'Building your demo…' : 'Enter the demo'}</span>
-              <ArrowRight size={15} />
-            </button>
-            <p className="mt-2 text-center text-[11px] leading-relaxed text-muted">
-              No email required. Loaded with a live streak, one planned skip, and two breaches waiting
-              for you.
+              <span>{demoBusy ? 'Preparing demo…' : 'Explore the demo'}</span>
+              <ArrowRight size={17} aria-hidden="true" />
+            </Button>
+            <p className="auth-demo-note">
+              No email needed. The demo opens with a sample record and unresolved breaches.
             </p>
 
-            <div className="my-6 flex items-center gap-3">
-              <span className="h-px flex-1 bg-line" />
-              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                or use your own account
-              </span>
-              <span className="h-px flex-1 bg-line" />
-            </div>
+            <div className="auth-divider"><span>or use your account</span></div>
 
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-line p-1">
+            <div className="auth-mode-tabs" role="group" aria-label="Account action">
               {(['signin', 'signup'] as const).map((entry) => (
-                <button
+                <Button
                   key={entry}
+                  variant={mode === entry ? 'primary' : 'secondary'}
                   type="button"
+                  aria-pressed={mode === entry}
                   onClick={() => {
                     setMode(entry)
                     setError(null)
                   }}
-                  className={cn(
-                    'rounded-full px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] transition',
-                    mode === entry ? 'bg-bone text-ink' : 'text-muted hover:text-bone',
-                  )}
                 >
                   {entry === 'signin' ? 'Sign in' : 'Create account'}
-                </button>
+                </Button>
               ))}
             </div>
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="auth-form">
               {mode === 'signup' ? (
-                <div>
-                  <label htmlFor="name" className={labelClass}>
-                    What should we call you?
-                  </label>
-                  <input
+                <div className="field-group">
+                  <label htmlFor="name" className="field-label">Display name</label>
+                  <Input
                     id="name"
-                    className={cn(inputClass, 'mt-2')}
+                    className="field-control"
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    placeholder="Ada"
+                    placeholder="Your name"
                     autoComplete="name"
                   />
                 </div>
               ) : null}
-              <div>
-                <label htmlFor="email" className={labelClass}>
-                  Email
-                </label>
-                <input
+              <div className="field-group">
+                <label htmlFor="email" className="field-label">Email</label>
+                <Input
                   id="email"
                   type="email"
-                  className={cn(inputClass, 'mt-2')}
+                  className="field-control"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@example.com"
                   autoComplete="email"
                 />
               </div>
-              <div>
-                <label htmlFor="password" className={labelClass}>
-                  Password
-                </label>
-                <input
+              <div className="field-group">
+                <label htmlFor="password" className="field-label">Password</label>
+                <Input
                   id="password"
                   type="password"
-                  className={cn(inputClass, 'mt-2')}
+                  className="field-control"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="At least 8 characters"
@@ -213,24 +179,20 @@ export function AuthPage() {
               </div>
 
               {error ?? bootError ? (
-                <p className="rounded-xl border border-rose/30 bg-rose/10 px-4 py-3 text-sm text-rose">
-                  {error ?? bootError}
-                </p>
+                <p role="alert" className="inline-error">{error ?? bootError}</p>
               ) : null}
 
-              <button type="submit" className={cn(btnPrimary, 'w-full')} disabled={busy || demoBusy}>
-                <Check size={15} />
-                {busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create my contract'}
-              </button>
+              <Button variant="primary" type="submit" className="auth-submit" disabled={busy || demoBusy}>
+                <Check size={17} aria-hidden="true" />
+                {busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+              </Button>
             </form>
-          </div>
-
-          <p className="mt-5 text-center text-[11px] leading-relaxed text-muted">
-            Email verification is off for this build, so you can start immediately. Data is private to
-            your account.
+          </Card>
+          <p className="auth-privacy-note">
+            Email verification is off for this build. Your record is private to your account.
           </p>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </main>
   )
 }

@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { ArrowRight, Scale, ShieldCheck } from 'lucide-react'
 import { Modal } from '../components/Modal'
 import { PenanceForm } from '../components/PenanceForm'
+import { Badge, Button, Card, EmptyState } from '../components/Primitives'
+import { HabitMark } from '../components/Marks'
 import { errorMessage } from '../lib/backend'
 import { formatShort, relativeDay } from '../lib/dates'
-import { cn, btnGhost, cardClass, labelClass } from '../lib/ui'
 import { useApp } from '../state/AppData'
 import type { Strike } from '../lib/types'
 
@@ -40,160 +41,125 @@ export function LedgerPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <header>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">The record</p>
-        <h1 className="mt-2 font-display text-[clamp(2.8rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-bone">
-          The <span className="italic text-rose">ledger.</span>
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
-          Every breach is dated, priced, and kept. Open breaches are the only thing standing between
-          you and the Enforcer.
-        </p>
-      </header>
-
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className={cn(cardClass, 'p-4')}>
-          <p className={labelClass}>Breaches</p>
-          <p className="mt-1 font-display text-3xl text-bone">{strikes.length}</p>
-        </div>
-        <div className={cn(cardClass, 'p-4')}>
-          <p className={labelClass}>Open</p>
-          <p className={cn('mt-1 font-display text-3xl', open.length > 0 ? 'text-rose' : 'text-lime')}>
-            {open.length}
+    <div className="page ledger-page">
+      <header className="page-header">
+        <div>
+          <p className="page-kicker">A record of missed days</p>
+          <h1 className="page-title">Breach ledger</h1>
+          <p className="page-description">
+            Each entry remains on record. Close an open breach by logging the work late or serving a penance.
           </p>
         </div>
-        <div className={cn(cardClass, 'p-4')}>
-          <p className={labelClass}>Forfeited</p>
-          <p className="mt-1 font-display text-3xl text-bone">{forfeited}</p>
+      </header>
+
+      <section className="ledger-summary" aria-label="Breach totals">
+        <div><span>Total breaches</span><strong>{strikes.length}</strong></div>
+        <div className={open.length > 0 ? 'ledger-summary-open' : ''}>
+          <span>Open</span><strong>{open.length}</strong>
         </div>
-        <div className={cn(cardClass, 'p-4')}>
-          <p className={labelClass}>Closed</p>
-          <p className="mt-1 font-display text-3xl text-bone">{strikes.length - open.length}</p>
-        </div>
+        <div><span>Points forfeited</span><strong>{forfeited}</strong></div>
+        <div><span>Closed</span><strong>{strikes.length - open.length}</strong></div>
       </section>
 
-      {error ? (
-        <p className="rounded-xl border border-rose/30 bg-rose/10 px-4 py-3 text-sm text-rose">{error}</p>
-      ) : null}
+      {error ? <p role="alert" className="inline-error">{error}</p> : null}
 
-      <section>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl leading-none text-bone">Every entry</h2>
-          <div className="flex gap-1 rounded-full border border-line p-1">
+      <section className="ledger-section" aria-labelledby="ledger-list-title">
+        <div className="section-heading ledger-heading">
+          <div>
+            <p className="section-kicker">Full history</p>
+            <h2 id="ledger-list-title" className="section-title">Entries</h2>
+          </div>
+          <div className="ledger-filters" role="group" aria-label="Filter ledger entries">
             {(['all', 'open', 'closed'] as const).map((entry) => (
-              <button
+              <Button
                 key={entry}
+                variant={filter === entry ? 'primary' : 'secondary'}
                 type="button"
+                aria-pressed={filter === entry}
                 onClick={() => setFilter(entry)}
-                className={cn(
-                  'rounded-full px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] transition',
-                  filter === entry ? 'bg-bone text-ink' : 'text-muted hover:text-bone',
-                )}
               >
-                {entry}
-              </button>
+                {entry === 'all' ? 'All entries' : entry === 'open' ? 'Open' : 'Closed'}
+              </Button>
             ))}
           </div>
         </div>
 
         {filtered.length === 0 ? (
-          <div className={cn(cardClass, 'mt-4 flex flex-col items-center gap-3 p-10 text-center')}>
-            <span className="grid size-12 place-items-center rounded-full bg-lime/10 text-lime">
-              <ShieldCheck size={20} />
-            </span>
-            <p className="font-display text-2xl text-bone">
-              {filter === 'open' ? 'No open breaches.' : 'A clean ledger.'}
-            </p>
-            <p className="max-w-sm text-sm leading-relaxed text-muted">
-              {filter === 'open'
-                ? 'The Enforcer is standing down. Keep it that way.'
-                : 'Nothing has been missed. The record is spotless — for now.'}
-            </p>
-          </div>
+          <Card className="ledger-empty">
+            <EmptyState
+              icon={ShieldCheck}
+              title={filter === 'open' ? 'No open breaches' : 'No breaches on record'}
+              description={
+                filter === 'open'
+                  ? 'There is nothing that needs resolving right now.'
+                  : 'Scheduled commitments with no check-in will appear here.'
+              }
+            />
+          </Card>
         ) : (
-          <ul className="mt-4 space-y-2">
+          <ul className="ledger-list">
             {filtered.map((strike) => {
               const habit = habitFor(strike)
               return (
-                <li
+                <Card
+                  as="li"
                   key={strike.id}
-                  className={cn(
-                    cardClass,
-                    'flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between',
-                    !strike.resolved && 'border-rose/25 bg-rose/[0.03]',
-                  )}
+                  className={strike.resolved ? 'ledger-entry' : 'ledger-entry ledger-entry-open'}
                 >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate text-lg">
-                      {habit?.emoji ?? '◆'}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm text-bone">{habit?.name ?? 'Commitment'}</p>
-                      <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-                        {formatShort(strike.missed_date)} · {relativeDay(strike.missed_date)} · −
-                        {strike.stake} integrity
+                  <div className="ledger-entry-main">
+                    <HabitMark value={habit?.emoji ?? ''} className="ledger-mark" />
+                    <div className="ledger-entry-copy">
+                      <h3>{habit?.name ?? 'Commitment'}</h3>
+                      <p>
+                        <time dateTime={strike.missed_date}>{formatShort(strike.missed_date)}</time>
+                        <span>{relativeDay(strike.missed_date)}</span>
+                        <span>{strike.stake} points forfeited</span>
                       </p>
                       {strike.resolution_note ? (
-                        <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                          {strike.resolution_note}
-                        </p>
+                        <p className="ledger-resolution-note">{strike.resolution_note}</p>
                       ) : null}
                     </div>
                   </div>
-
-                  <div className="flex shrink-0 items-center gap-3 sm:pl-4">
-                    <span
-                      className={cn(
-                        'rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em]',
-                        strike.resolved
-                          ? 'border-line text-muted'
-                          : 'border-rose/40 bg-rose/10 text-rose',
-                      )}
-                    >
-                      {strike.resolved ? strike.resolution ?? 'closed' : 'open'}
-                    </span>
+                  <div className="ledger-entry-actions">
+                    <Badge variant={strike.resolved ? 'neutral' : 'danger'}>
+                      {strike.resolved ? strike.resolution ?? 'Closed' : 'Open'}
+                    </Badge>
                     {!strike.resolved ? (
                       <>
-                        <button
+                        <Button
+                          variant="secondary"
                           type="button"
                           onClick={() => handleLate(strike)}
                           disabled={lateBusy === strike.id}
-                          className={btnGhost}
                         >
-                          {lateBusy === strike.id ? 'Logging…' : 'Log it late'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setTarget(strike)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-bone px-4 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink transition hover:bg-lime"
-                        >
-                          Serve penance <ArrowRight size={12} />
-                        </button>
+                          {lateBusy === strike.id ? 'Logging…' : 'Log work late'}
+                        </Button>
+                        <Button variant="primary" type="button" onClick={() => setTarget(strike)}>
+                          Serve penance <ArrowRight size={15} aria-hidden="true" />
+                        </Button>
                       </>
                     ) : null}
                   </div>
-                </li>
+                </Card>
               )
             })}
           </ul>
         )}
       </section>
 
-      <div className={cn(cardClass, 'flex items-start gap-3 p-5')}>
-        <Scale size={16} className="mt-0.5 shrink-0 text-muted" />
-        <p className="text-xs leading-relaxed text-muted">
-          Integrity is calculated from the record, not stored separately: +10 per fulfilled day, half
-          the stake lost per planned skip, and the full stake lost per breach. Serving a penance closes
-          a breach; it does not refund the points.
+      <Card className="ledger-method">
+        <Scale size={18} aria-hidden="true" />
+        <p>
+          Integrity is derived from the record: on-time check-ins add 10 points, planned skips deduct
+          half the stake, and breaches deduct the full stake. Resolving a breach does not restore points.
         </p>
-      </div>
+      </Card>
 
       <Modal
         open={target !== null}
         onClose={() => setTarget(null)}
-        eyebrow="Clear a breach"
-        title="Pay what you owe."
+        eyebrow="Resolve breach"
+        title="Choose a penance"
       >
         {target ? (
           <PenanceForm

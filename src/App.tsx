@@ -7,14 +7,16 @@ import { HabitsPage } from './pages/HabitsPage'
 import { LedgerPage } from './pages/LedgerPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { AppDataProvider, useApp } from './state/AppData'
+import { Skeleton } from './components/Primitives'
 
 function BootScreen() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-ink px-6">
       <Logo to="/" />
-      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-        <span className="size-1.5 animate-pulse rounded-full bg-lime" />
-        Checking your record…
+      <div role="status" aria-live="polite" className="flex w-48 flex-col gap-3">
+        <Skeleton className="h-3 w-full" />
+        <Skeleton className="h-2 w-3/4" />
+        <span className="sr-only">Checking your record…</span>
       </div>
     </div>
   )

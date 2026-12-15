@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Check, LogOut, ShieldAlert, Trash2 } from 'lucide-react'
 import { Modal } from '../components/Modal'
+import { Button, Card, Input } from '../components/Primitives'
 import { errorMessage } from '../lib/backend'
 import { ENFORCEMENT } from '../lib/enforcement'
-import { cn, btnGhost, btnPrimary, btnSecondary, cardClass, inputClass, labelClass } from '../lib/ui'
 import { useApp } from '../state/AppData'
 import type { EnforcementLevel } from '../lib/types'
 
@@ -72,181 +72,146 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <header>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">The fine print</p>
-        <h1 className="mt-2 font-display text-[clamp(2.8rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-bone">
-          Settings<span className="italic text-lime">.</span>
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
-          Change the terms, change the pressure, or walk away. The record stays until you delete it.
-        </p>
+    <div className="page settings-page">
+      <header className="page-header">
+        <div>
+          <p className="page-kicker">Account and contract</p>
+          <h1 className="page-title">Settings</h1>
+          <p className="page-description">Update your identity, enforcement level, or account data.</p>
+        </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className={cn(cardClass, 'p-5 sm:p-6')}>
-          <h2 className="font-display text-2xl leading-none text-bone">Identity</h2>
-          <p className="mt-2 text-xs leading-relaxed text-muted">
-            The name the Enforcer uses. Your email is the account key.
-          </p>
-          <form onSubmit={saveName} className="mt-5 space-y-4">
-            <div>
-              <label htmlFor="display-name" className={labelClass}>
-                Display name
-              </label>
-              <input
-                id="display-name"
-                className={cn(inputClass, 'mt-2')}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={80}
-              />
+      <div className="settings-layout">
+        <div className="settings-primary">
+          <Card as="section" className="settings-section">
+            <div className="settings-section-heading">
+              <p className="section-kicker">Profile</p>
+              <h2 className="section-title">Your identity</h2>
+              <p className="section-description">This name appears with your record.</p>
             </div>
-            <div>
-              <p className={labelClass}>Email</p>
-              <p className="mt-2 rounded-xl border border-line bg-ink px-4 py-3 text-sm text-muted">
-                {user?.email ?? '—'}
+            <form onSubmit={saveName} className="settings-form">
+              <div className="field-group">
+                <label htmlFor="display-name" className="field-label">Display name</label>
+                <Input
+                  id="display-name"
+                  className="field-control"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={80}
+                  autoComplete="name"
+                />
+              </div>
+              <div className="field-group">
+                <span className="field-label">Account email</span>
+                <p className="settings-email">{user?.email ?? '—'}</p>
+              </div>
+              {nameError ? <p role="alert" className="inline-error">{nameError}</p> : null}
+              <div className="form-actions form-actions-start">
+                <Button variant="primary" type="submit" disabled={savingName}>
+                  <Check size={16} aria-hidden="true" /> {savingName ? 'Saving…' : 'Save name'}
+                </Button>
+                {nameSaved ? <span className="settings-saved">Changes saved</span> : null}
+              </div>
+            </form>
+          </Card>
+
+          <Card as="section" className="settings-section">
+            <div className="settings-section-heading">
+              <p className="section-kicker">Enforcement</p>
+              <h2 className="section-title">Choose your limit</h2>
+              <p className="section-description">
+                The limit applies immediately. Lowering it can pause access if you already have open
+                breaches.
               </p>
             </div>
-            {nameError ? <p className="text-xs text-rose">{nameError}</p> : null}
-            <div className="flex items-center gap-3">
-              <button type="submit" className={btnPrimary} disabled={savingName}>
-                <Check size={14} /> {savingName ? 'Saving…' : 'Save name'}
-              </button>
-              {nameSaved ? (
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-lime">
-                  Saved
-                </span>
-              ) : null}
+            <p className="settings-breach-count">
+              Current record: <strong>{openBreaches} open {openBreaches === 1 ? 'breach' : 'breaches'}</strong>
+            </p>
+            <div className="enforcement-options" role="group" aria-label="Enforcement level">
+              {(Object.keys(ENFORCEMENT) as EnforcementLevel[]).map((entry) => {
+                const config = ENFORCEMENT[entry]
+                const active = entry === level
+                return (
+                  <Button
+                    key={entry}
+                    variant={active ? 'primary' : 'secondary'}
+                    type="button"
+                    onClick={() => changeLevel(entry)}
+                    disabled={levelBusy !== null}
+                    aria-pressed={active}
+                    className="enforcement-option"
+                  >
+                    <span className="enforcement-option-heading">
+                      <strong>{config.label}</strong>
+                      {active ? <Check size={16} aria-label="Current level" /> : null}
+                    </span>
+                    <span className="enforcement-option-blurb">
+                      {levelBusy === entry ? 'Applying…' : config.blurb}
+                    </span>
+                    <span className="enforcement-option-detail">{config.detail}</span>
+                  </Button>
+                )
+              })}
             </div>
-          </form>
-        </section>
+            {levelError ? <p role="alert" className="inline-error">{levelError}</p> : null}
+          </Card>
+        </div>
 
-        <section className={cn(cardClass, 'p-5 sm:p-6')}>
-          <h2 className="font-display text-2xl leading-none text-bone">Account</h2>
-          <p className="mt-2 text-xs leading-relaxed text-muted">
-            Signing out is always allowed. Signing back in returns you to whatever the record says.
-          </p>
-          <button type="button" onClick={signOut} className={cn(btnSecondary, 'mt-5')}>
-            <LogOut size={14} /> Sign out
-          </button>
-          <div className="mt-6 border-t border-line pt-5">
-            <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-rose">
-              <ShieldAlert size={12} /> Danger zone
+        <aside className="settings-secondary">
+          <Card as="section" className="settings-section">
+            <div className="settings-section-heading">
+              <p className="section-kicker">Access</p>
+              <h2 className="section-title">Account</h2>
+              <p className="section-description">
+                Signing out is always allowed. Signing in again returns you to your current record.
+              </p>
+            </div>
+            <Button variant="secondary" type="button" onClick={signOut}>
+              <LogOut size={16} aria-hidden="true" /> Sign out
+            </Button>
+            <div className="settings-danger">
+              <div className="settings-danger-heading">
+                <ShieldAlert size={17} aria-hidden="true" />
+                <h3>Delete account data</h3>
+              </div>
+              <p>This removes every commitment, check-in, and breach. Your login remains.</p>
+              <Button variant="danger" type="button" onClick={() => setConfirmOpen(true)}>
+                <Trash2 size={15} aria-hidden="true" /> Delete all data
+              </Button>
+            </div>
+          </Card>
+
+          <Card as="section" className="settings-facts">
+            <p className="section-kicker">About your record</p>
+            <p>
+              Integrity is calculated from check-ins, skips, and breaches. It is not stored as a
+              separate value.
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-muted">
-              Delete every commitment, check-in, and breach. Your account stays; the record does not.
+            <p className="settings-facts-footer">
+              {habits.length} commitments · private to your account
             </p>
-            <button
-              type="button"
-              onClick={() => setConfirmOpen(true)}
-              className="mt-3 inline-flex items-center gap-2 rounded-full border border-rose/40 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-rose transition hover:bg-rose/10"
-            >
-              <Trash2 size={13} /> Delete all data
-            </button>
-          </div>
-        </section>
+          </Card>
+        </aside>
       </div>
-
-      <section className={cn(cardClass, 'p-5 sm:p-6')}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-2xl leading-none text-bone">Enforcement level</h2>
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-            {openBreaches} open {openBreaches === 1 ? 'breach' : 'breaches'}
-          </span>
-        </div>
-        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted">
-          The level sets how many unresolved breaches the Enforcer tolerates before it locks the app.
-          Tightening the terms applies immediately — with open breaches, it can lock you out on the
-          spot.
-        </p>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          {(Object.keys(ENFORCEMENT) as EnforcementLevel[]).map((entry) => {
-            const config = ENFORCEMENT[entry]
-            const active = entry === level
-            return (
-              <button
-                key={entry}
-                type="button"
-                onClick={() => changeLevel(entry)}
-                disabled={levelBusy !== null}
-                className={cn(
-                  'rounded-2xl border p-4 text-left transition disabled:opacity-60',
-                  active
-                    ? 'border-lime bg-lime/[0.06]'
-                    : 'border-line bg-ink/40 hover:border-bone/30',
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-2xl leading-none text-bone">{config.label}</span>
-                  {active ? <Check size={16} className="text-lime" /> : null}
-                </div>
-                <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
-                  {levelBusy === entry ? 'Applying…' : config.blurb}
-                </p>
-                <p className="mt-3 text-xs leading-relaxed text-muted">{config.detail}</p>
-              </button>
-            )
-          })}
-        </div>
-        {levelError ? <p className="mt-3 text-xs text-rose">{levelError}</p> : null}
-      </section>
-
-      <section className={cn(cardClass, 'p-5 sm:p-6')}>
-        <h2 className="font-display text-2xl leading-none text-bone">How this is built</h2>
-        <div className="mt-4 grid gap-4 text-xs leading-relaxed text-muted sm:grid-cols-3">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-bone">Amplify Gen 3</p>
-            <p className="mt-1.5">
-              A Vite + React frontend deployed by Amplify, with an Amplify-managed Postgres backend
-              and email/password sign-in.
-            </p>
-          </div>
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-bone">Private by design</p>
-            <p className="mt-1.5">
-              Row-level security on every table: a signed-in user can only read and write rows they
-              own. The publishable key is the only credential in the browser.
-            </p>
-          </div>
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-bone">The record</p>
-            <p className="mt-1.5">
-              Integrity is derived from check-ins and breaches, so the score can always be audited.
-              No hidden state, no separate ledger to trust.
-            </p>
-          </div>
-        </div>
-        <p className="mt-5 border-t border-line pt-4 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
-          Built for AWS Amplify Your Ideas · Daily life enhancement · {habits.length} commitments on
-          this account
-        </p>
-      </section>
 
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        eyebrow="Permanent"
-        title="Burn the record?"
+        eyebrow="Permanent action"
+        title="Delete all account data?"
       >
-        <p className="text-sm leading-relaxed text-muted">
+        <p className="dialog-copy">
           This deletes every commitment, check-in, and breach on your account. It cannot be undone.
           Your login remains.
         </p>
-        {clearError ? <p className="mt-3 text-xs text-rose">{clearError}</p> : null}
-        <div className="mt-6 flex items-center justify-end gap-3">
-          <button type="button" onClick={() => setConfirmOpen(false)} className={btnGhost}>
+        {clearError ? <p role="alert" className="inline-error">{clearError}</p> : null}
+        <div className="form-actions">
+          <Button variant="ghost" type="button" onClick={() => setConfirmOpen(false)}>
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={clearData}
-            disabled={clearing}
-            className="inline-flex items-center gap-2 rounded-full bg-rose px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition hover:bg-bone disabled:opacity-50"
-          >
-            <Trash2 size={14} /> {clearing ? 'Deleting…' : 'Delete everything'}
-          </button>
+          </Button>
+          <Button variant="danger" type="button" onClick={clearData} disabled={clearing}>
+            <Trash2 size={15} aria-hidden="true" /> {clearing ? 'Deleting…' : 'Delete permanently'}
+          </Button>
         </div>
       </Modal>
     </div>
