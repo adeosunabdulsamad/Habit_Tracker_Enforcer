@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, LogOut, ShieldAlert } from 'lucide-react'
 import { lockdownState } from '../lib/enforcement'
 import { formatShort } from '../lib/dates'
-import { cn, btnGhost, btnPrimary, cardClass } from '../lib/ui'
+import { cn, btnGhost, cardClass } from '../lib/ui'
 import { useApp } from '../state/AppData'
 import { Logo } from './Logo'
 import { PenanceForm } from './PenanceForm'
@@ -127,7 +127,7 @@ export function Lockdown() {
               <p className="text-sm text-muted">No open breaches. Reloading your record…</p>
             )}
             <div className="mt-5 border-t border-line pt-4">
-              <button type="button" onClick={signOut} className={cn(btnPrimary, 'w-full')}>
+              <button type="button" onClick={signOut} className={cn(btnGhost, 'w-full')}>
                 <LogOut size={14} /> Leave the contract
               </button>
               <p className="mt-2 text-center text-[10px] leading-relaxed text-muted">

@@ -115,24 +115,26 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-14 lg:pl-8 lg:pt-10">
-        {unresolved > 0 && !lockdown.locked ? (
-          <NavLink
-            to="/ledger"
-            className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber/25 bg-amber/[0.06] px-4 py-3 transition hover:border-amber/50"
-          >
-            <span className="flex items-center gap-2 text-sm text-amber">
-              <ShieldAlert size={15} />
-              {unresolved} unresolved {unresolved === 1 ? 'breach' : 'breaches'} on record. The
-              Enforcer is watching.
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-amber/80">
-              Open ledger →
-            </span>
-          </NavLink>
-        ) : null}
-        {children}
-      </main>
+      <div className="lg:pl-60">
+        <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-14 lg:pl-8 lg:pt-10">
+          {unresolved > 0 && !lockdown.locked ? (
+            <NavLink
+              to="/ledger"
+              className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber/25 bg-amber/[0.06] px-4 py-3 transition hover:border-amber/50"
+            >
+              <span className="flex items-center gap-2 text-sm text-amber">
+                <ShieldAlert size={15} />
+                {unresolved} unresolved {unresolved === 1 ? 'breach' : 'breaches'} on record. The
+                Enforcer is watching.
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-amber/80">
+                Open ledger →
+              </span>
+            </NavLink>
+          ) : null}
+          {children}
+        </main>
+      </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 backdrop-blur lg:hidden">
         <div className="grid grid-cols-4">

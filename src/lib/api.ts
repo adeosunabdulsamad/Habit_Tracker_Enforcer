@@ -256,7 +256,9 @@ export async function resolveStrike(
 
 export async function seedDemoData(userId: string): Promise<void> {
   const today = todayKey()
-  const start = addDaysKey(today, -7)
+  // Ten weeks of history makes the heatmap, streak and keep-rate tell a story
+  // instead of showing an empty grid.
+  const start = addDaysKey(today, -70)
 
   const inserted = await backend()
     .from('habits')
@@ -281,17 +283,28 @@ export async function seedDemoData(userId: string): Promise<void> {
 
   for (const habit of habits) {
     const scheduled = pastDays.filter((day) => habit.days.includes(dayOfWeek(day)))
-    const recent = scheduled.slice(-3)
+
     if (habit.name === 'Deep work block') {
-      // Two breaches put a Strict operator straight into lockdown.
-      for (const day of recent.slice(-2)) {
-        strikeRows.push({ habit_id: habit.id, missed_date: day, stake: habit.stake })
-      }
-      for (const day of scheduled.slice(0, -2)) {
-        checkinRows.push({ habit_id: habit.id, checkin_date: day, status: 'done', note: null })
-      }
+      // The last two scheduled weekdays are breaches: a Strict operator opens
+      // the demo in lockdown. Everything older is accounted for, so the
+      // reconciliation adds nothing else.
+      const breaches = new Set(scheduled.slice(-2))
+      scheduled.forEach((day, index) => {
+        if (breaches.has(day)) {
+          strikeRows.push({ habit_id: habit.id, missed_date: day, stake: habit.stake })
+        } else if (index % 11 === 6) {
+          checkinRows.push({
+            habit_id: habit.id,
+            checkin_date: day,
+            status: 'skipped',
+            note: 'A meeting swallowed the block. Planned, not forgotten.',
+          })
+        } else {
+          checkinRows.push({ habit_id: habit.id, checkin_date: day, status: 'done', note: null })
+        }
+      })
     } else if (habit.name === 'Read 20 pages') {
-      // One planned skip in the middle of the week.
+      // One recent planned skip, with a reason on the record.
       const skipDay = scheduled[Math.max(0, scheduled.length - 4)]
       for (const day of scheduled) {
         if (day === skipDay) {
@@ -306,9 +319,18 @@ export async function seedDemoData(userId: string): Promise<void> {
         }
       }
     } else {
-      for (const day of scheduled) {
-        checkinRows.push({ habit_id: habit.id, checkin_date: day, status: 'done', note: null })
-      }
+      scheduled.forEach((day, index) => {
+        if (index === 12) {
+          checkinRows.push({
+            habit_id: habit.id,
+            checkin_date: day,
+            status: 'skipped',
+            note: 'Recovery day. The legs voted unanimously.',
+          })
+        } else {
+          checkinRows.push({ habit_id: habit.id, checkin_date: day, status: 'done', note: null })
+        }
+      })
     }
   }
 
