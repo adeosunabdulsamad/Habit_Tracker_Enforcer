@@ -1,14 +1,47 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, ShieldAlert, Trash2 } from 'lucide-react'
+import {
+  CalendarDays,
+  Check,
+  LogOut,
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+  Unplug,
+} from 'lucide-react'
 import { Modal } from '../components/Modal'
 import { Button, Card, Input } from '../components/Primitives'
 import { errorMessage } from '../lib/backend'
 import { ENFORCEMENT } from '../lib/enforcement'
+import { preloadGoogleIdentityServices } from '../lib/googleCalendar'
+import { cn } from '../lib/ui'
 import { useApp } from '../state/AppData'
 import type { EnforcementLevel } from '../lib/types'
 
+function formatSyncTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
 export function SettingsPage() {
-  const { profile, user, habits, strikes, saveProfile, signOut, clearAllData } = useApp()
+  const {
+    profile,
+    user,
+    habits,
+    strikes,
+    google,
+    saveProfile,
+    signOut,
+    clearAllData,
+    connectGoogleCalendar,
+    disconnectGoogleCalendar,
+    syncAllGoogleCalendar,
+  } = useApp()
   const [name, setName] = useState(profile?.display_name ?? '')
   const [savingName, setSavingName] = useState(false)
   const [nameSaved, setNameSaved] = useState(false)
@@ -18,13 +51,39 @@ export function SettingsPage() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [clearing, setClearing] = useState(false)
   const [clearError, setClearError] = useState<string | null>(null)
+  const [disconnectOpen, setDisconnectOpen] = useState(false)
+  const [disconnectBusy, setDisconnectBusy] = useState<'keep' | 'remove' | null>(null)
+  const [disconnectError, setDisconnectError] = useState<string | null>(null)
 
   useEffect(() => {
     setName(profile?.display_name ?? '')
   }, [profile?.display_name])
 
+  useEffect(() => {
+    if (google.configured) preloadGoogleIdentityServices()
+  }, [google.configured])
+
   const openBreaches = strikes.filter((strike) => !strike.resolved).length
   const level = profile?.enforcement_level ?? 'strict'
+  const googleConnected = google.status === 'connected'
+  const googleExpired = google.status === 'expired'
+  const googleConnecting = google.status === 'connecting'
+  const googleStatusLabel = googleConnecting
+    ? 'Connecting…'
+    : googleConnected
+      ? 'Connected'
+      : googleExpired
+        ? 'Session expired'
+        : 'Not connected'
+  const googleStatusDetail = googleConnecting
+    ? 'Waiting for Google sign-in in the popup…'
+    : googleConnected
+      ? 'Access stays in memory for this tab only and is never saved.'
+      : googleExpired
+        ? 'Reconnect to resume syncing. Access tokens are never saved.'
+        : 'Connect to mirror commitments as recurring calendar events.'
+  const linkedEventsLabel = `${google.linkedCount} linked ${google.linkedCount === 1 ? 'event' : 'events'}`
+  const googleBusy = google.busy || googleConnecting
 
   const saveName = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -68,6 +127,40 @@ export function SettingsPage() {
       setClearError(errorMessage(caught))
     } finally {
       setClearing(false)
+    }
+  }
+
+  const toggleGoogleCalendar = () => {
+    if (googleBusy || !google.configured) return
+    if (googleConnected) {
+      setDisconnectError(null)
+      setDisconnectOpen(true)
+      return
+    }
+    void connectGoogleCalendar()
+  }
+
+  const openDisconnect = () => {
+    setDisconnectError(null)
+    setDisconnectOpen(true)
+  }
+
+  const closeDisconnect = () => {
+    if (disconnectBusy) return
+    setDisconnectOpen(false)
+    setDisconnectError(null)
+  }
+
+  const confirmDisconnect = async (removeEvents: boolean) => {
+    setDisconnectError(null)
+    setDisconnectBusy(removeEvents ? 'remove' : 'keep')
+    try {
+      await disconnectGoogleCalendar({ removeEvents })
+      setDisconnectOpen(false)
+    } catch (caught) {
+      setDisconnectError(errorMessage(caught))
+    } finally {
+      setDisconnectBusy(null)
     }
   }
 
@@ -155,6 +248,114 @@ export function SettingsPage() {
             </div>
             {levelError ? <p role="alert" className="inline-error">{levelError}</p> : null}
           </Card>
+
+          <Card as="section" className="settings-section google-calendar-section">
+            <div className="settings-section-heading">
+              <p className="section-kicker">Integration</p>
+              <h2 className="section-title">Google Calendar</h2>
+              <p className="section-description">
+                Mirror active commitments as recurring events at 9:00–9:30 AM in your local time
+                zone with a 10-minute reminder. Editing updates the event; archiving or deleting
+                removes it.
+              </p>
+            </div>
+
+            {!google.configured ? (
+              <p role="status" className="google-config-note">
+                Google Calendar is not configured for this build. Add{' '}
+                <code>VITE_GOOGLE_CLIENT_ID</code> to the environment and rebuild.
+              </p>
+            ) : null}
+
+            <div className="google-connect-row">
+              <div className="google-connect-copy">
+                <p id="google-calendar-toggle-label" className="google-connect-title">
+                  Connect Google Calendar
+                </p>
+                <p className="google-connect-hint">
+                  Disconnecting leaves your Google events alone unless you choose to remove them.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                className="google-toggle"
+                aria-checked={googleConnected}
+                aria-labelledby="google-calendar-toggle-label"
+                onClick={toggleGoogleCalendar}
+                disabled={!google.configured || googleBusy}
+              >
+                <span className="google-toggle-thumb" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="google-status-line">
+              <span className={cn('google-status-pill', `is-${google.status}`)}>
+                <span className="google-status-dot" aria-hidden="true" />
+                {googleStatusLabel}
+              </span>
+              <span>{googleStatusDetail}</span>
+            </div>
+            <p className="google-calendar-meta">
+              {google.linkedCount === 0
+                ? 'No events linked yet.'
+                : googleConnected
+                  ? `${linkedEventsLabel} ${google.linkedCount === 1 ? 'is' : 'are'} managed by Habit Enforcer.`
+                  : `${linkedEventsLabel} ${google.linkedCount === 1 ? 'remains' : 'remain'} in Google Calendar.`}
+            </p>
+
+            <div className="google-calendar-actions">
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => void syncAllGoogleCalendar()}
+                disabled={
+                  !google.configured || google.status === 'disconnected' || googleBusy
+                }
+              >
+                <RefreshCw size={15} aria-hidden="true" /> {google.busy ? 'Syncing…' : 'Sync all habits'}
+              </Button>
+              {googleExpired ? (
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => void connectGoogleCalendar()}
+                  disabled={!google.configured || googleBusy}
+                >
+                  <CalendarDays size={15} aria-hidden="true" /> Reconnect
+                </Button>
+              ) : null}
+              {googleConnected || googleExpired ? (
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={openDisconnect}
+                  disabled={googleBusy}
+                >
+                  <Unplug size={15} aria-hidden="true" /> Disconnect
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="google-sync-result" role="status" aria-live="polite">
+              <span className="field-label">Last sync result</span>
+              {google.lastSync ? (
+                <p
+                  className={cn(
+                    'google-sync-result-text',
+                    google.lastSync.ok ? 'is-ok' : 'is-error',
+                  )}
+                >
+                  <span className="google-sync-result-time">
+                    {formatSyncTime(google.lastSync.at)}
+                  </span>{' '}
+                  — {google.lastSync.message}
+                </p>
+              ) : (
+                <p className="google-sync-result-text">No sync yet in this session.</p>
+              )}
+            </div>
+          </Card>
         </div>
 
         <aside className="settings-secondary">
@@ -211,6 +412,57 @@ export function SettingsPage() {
           </Button>
           <Button variant="danger" type="button" onClick={clearData} disabled={clearing}>
             <Trash2 size={15} aria-hidden="true" /> {clearing ? 'Deleting…' : 'Delete permanently'}
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={disconnectOpen}
+        onClose={closeDisconnect}
+        eyebrow="Google Calendar"
+        title="Disconnect Google Calendar?"
+      >
+        <p className="dialog-copy">
+          Disconnecting revokes this tab&apos;s Google access and clears the token from memory.
+          Existing events stay in your Google Calendar unless you choose to remove all events
+          (which also disconnects).
+        </p>
+        <p className="google-disconnect-count">
+          {google.linkedCount === 0
+            ? 'No linked events are recorded for this account.'
+            : `${linkedEventsLabel} can be removed from Google Calendar.`}
+        </p>
+        {disconnectError ? (
+          <p role="alert" className="inline-error">
+            {disconnectError}
+          </p>
+        ) : null}
+        <div className="form-actions google-disconnect-actions">
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={closeDisconnect}
+            disabled={disconnectBusy !== null}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => void confirmDisconnect(false)}
+            disabled={disconnectBusy !== null}
+          >
+            <Unplug size={15} aria-hidden="true" />{' '}
+            {disconnectBusy === 'keep' ? 'Disconnecting…' : 'Disconnect only'}
+          </Button>
+          <Button
+            variant="danger"
+            type="button"
+            onClick={() => void confirmDisconnect(true)}
+            disabled={disconnectBusy !== null}
+          >
+            <Trash2 size={15} aria-hidden="true" />{' '}
+            {disconnectBusy === 'remove' ? 'Removing events…' : 'Remove all events'}
           </Button>
         </div>
       </Modal>

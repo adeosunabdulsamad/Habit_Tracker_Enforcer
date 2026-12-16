@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
+  CalendarX2,
   LayoutDashboard,
   ListChecks,
   LogOut,
   ChevronRight,
+  RefreshCw,
   Scale,
   Settings,
   ShieldAlert,
+  X,
 } from 'lucide-react'
 import { computeIntegrity, habitStats, lockdownState } from '../lib/enforcement'
 import { todayKey } from '../lib/dates'
@@ -25,7 +28,16 @@ const NAV = [
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { profile, habits, checkins, strikes, signOut } = useApp()
+  const {
+    profile,
+    habits,
+    checkins,
+    strikes,
+    signOut,
+    google,
+    retryGoogleCalendar,
+    dismissGoogleError,
+  } = useApp()
   const today = todayKey()
   const integrity = computeIntegrity(habits, checkins, strikes)
   const bestStreak = habits
@@ -33,6 +45,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     .reduce((best, habit) => Math.max(best, habitStats(habit, checkins, today).currentStreak), 0)
   const unresolved = strikes.filter((strike) => !strike.resolved).length
   const lockdown = lockdownState(profile?.enforcement_level ?? 'strict', strikes)
+  const googleErrorTitle =
+    google.error?.kind === 'expired'
+      ? 'Google Calendar session expired'
+      : google.error?.kind === 'not_connected'
+        ? 'Google Calendar is not connected'
+        : google.error?.kind === 'revoke'
+          ? 'Google Calendar disconnected'
+          : google.error?.kind === 'auth'
+            ? 'Google Calendar connection failed'
+            : 'Google Calendar sync failed'
+  const googleRetryLabel =
+    google.error?.kind === 'expired'
+      ? 'Reconnect & retry'
+      : google.error?.kind === 'not_connected'
+        ? 'Connect & retry'
+        : 'Retry'
 
   if (lockdown.locked) return <Lockdown />
 
@@ -74,6 +102,38 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="app-content">
+        {google.error ? (
+          <div className="google-sync-banner" role="alert">
+            <div className="google-sync-banner-copy">
+              <CalendarX2 size={18} aria-hidden="true" />
+              <div>
+                <strong>{googleErrorTitle}</strong>
+                <p>{google.error.message}</p>
+              </div>
+            </div>
+            <div className="google-sync-banner-actions">
+              {google.error.retryable ? (
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => void retryGoogleCalendar()}
+                  disabled={google.busy || google.status === 'connecting'}
+                >
+                  <RefreshCw size={14} aria-hidden="true" /> {googleRetryLabel}
+                </Button>
+              ) : null}
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={dismissGoogleError}
+                aria-label="Dismiss Google Calendar error"
+                className="google-sync-banner-dismiss"
+              >
+                <X size={16} aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {unresolved > 0 ? (
           <NavLink to="/ledger" className="app-notice">
             <span className="app-notice-copy">

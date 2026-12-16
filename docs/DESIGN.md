@@ -1,66 +1,266 @@
-# Habit Enforcer — design audit and brief
+# Habit Enforcer — design system and implementation
 
-## Phase 1 audit
+This document describes the interface that ships in `src/`. It replaces the pre-redesign audit and
+brief: the paper-and-forest system below is the implemented design, not a proposal.
 
-The current interface has a recognizable editorial direction, but it is not yet a coherent product system. The dark canvas, display serif, and lime accent are repeated across screens; that consistency is undermined by three font families, several unrelated accent colors, emoji used as habit and penance marks, and card-heavy layouts with similar borders and corner radii. Ambient blur, a grain overlay, and entrance/pulse animation add decoration rather than helping users understand their record. Several labels and supporting details are tiny uppercase mono text, which weakens hierarchy and readability.
+The product is a habit tracker with contract stakes and an enforcement gate. The visual language
+should feel like a dependable personal record: calm, legible, and serious without turning everyday
+accountability into a threat display.
 
-There are no purple/blue gradients, but the lime/rose/amber/sky/violet palette competes for attention. The habit color picker encourages more per-item colors, while status colors and brand emphasis are not clearly separated. Mobile navigation and some compact controls need explicit touch-target checks. Focus indication exists globally, and most form fields have labels; however, loading, error, and empty states are inconsistent across surfaces. Errors are often plain inline text, and most async actions only expose busy copy on their buttons. The initial boot screen is the only shared loading treatment. Some empty states already exist, especially on the dashboard and ledger, but they use page-specific treatments rather than a reusable pattern.
+## Design intent
 
-The supplied desktop screenshots confirm the same visual language across dashboard, commitments, ledger, settings, auth, and lockdown. The mobile lockdown screenshot shows the long penance form becoming a tall scroll; the severity cue should remain clear without relying on an oversized headline or color glow.
+- **One clear job per screen.** The primary action is visible without competing cards or badges.
+- **The record is the product.** Integrity, streaks, the heatmap, and the breach ledger are shown as
+  auditable facts, not decorative scores.
+- **Consequences are explicit.** Breaches and destructive actions use restrained danger styling;
+  everything else uses the single forest accent.
+- **The interface stays quiet.** Borders, surface contrast, and typography carry hierarchy. There is
+  no ambient animation, glow, or multi-color decoration.
+- **The gate is unmistakable.** Lockdown removes the dashboard, commitments, and settings entirely
+  and offers one clearance path.
 
-### Screens and application states
-
-| Screen/state | Current structure | Audit notes |
-| --- | --- | --- |
-| Boot/loading (`BootScreen` in `App.tsx`) | Centered logo and “Checking your record…” pulse | No progress or skeleton context; the pulsing lime dot is decorative. Establish a calm, stable loading state. |
-| Authentication (`AuthPage`) | Two-column marketing/features and sign-in/sign-up card; demo entry | Three-feature promo grid, oversized display headline, and blurred color fields compete with the account task. Demo, tabs, and submit all have similar emphasis. Inline errors are present; distinguish the primary action and give feedback a consistent role. |
-| Dashboard (`DashboardPage`) | Today summary, three metrics, due habits, record heatmap, breach ledger, enforcement summary | Too many similarly weighted cards and metrics. The main action is not clearly dominant. Dashboard has useful empty/rest states, but score and keep rate are presented primarily as numbers; the heatmap needs a legible scale and per-day detail. |
-| Commitments (`HabitsPage`) | Summary metrics, active and retired habit rows, create/edit and delete dialogs | Habit emoji and user-selectable colors create a noisy palette. Dense metadata and repeated card borders make the list feel like a stack of templates. Empty active state exists; archived/async states are less explicit. |
-| Ledger (`LedgerPage`) | Breach metrics, all/open/closed filter, breach list, penance dialog | Repeats the dashboard’s card/list treatment. The open state depends heavily on rose; filters and action controls are compact. Empty state exists, but needs to be consistent with shared empty-state language. |
-| Settings (`SettingsPage`) | Identity, account/danger zone, enforcement levels, build information | Multiple sections share the same panel/card styling. Enforcement choices read as three cards rather than a clear setting with consequences. Save/error feedback is inconsistent between sections. |
-| Lockdown (`Lockdown` component) | Breach explanation/list, penance form, late-log and sign-out actions | Seriousness currently comes from oversized italic copy, red text, and ambient red/amber blur. Keep the breach count, consequence, and single clearance path unmistakable through structure, wording, and restrained status treatment. |
-
-### Shared components
-
-| Component | Current role | Audit notes |
-| --- | --- | --- |
-| `AppShell` | Desktop sidebar, mobile header/bottom nav, integrity summary, breach banner, lockdown gate | Sidebar and page use competing status treatments; compact mobile nav needs verified 44px targets. The unresolved-breach banner is another panel competing with page headings. |
-| `HabitCard` | Daily commitment status and done/skip/undo actions | Emoji tile and per-habit color stripe add visual noise. Several status/action elements compete within one card; errors and busy state are local but not standardized. |
-| `HabitForm` | Commitment create/edit dialog form | Emoji selector and six-color picker undermine the single-accent direction. Controls are compact and use several pill styles; retain clear labels and validation. |
-| `Heatmap` | Twelve-week daily completion grid and legend | Cells are too small for touch or keyboard inspection; native title text is the only per-day detail. Legend and cell colors are not a sufficiently explicit data scale. |
-| `Lockdown` | Full-screen enforcement gate | Blurred color fields and large display typography are decorative. Make its status and next action direct, calm, and high-contrast. |
-| `Logo` | Shared brand mark and wordmark | Lime tile and serif/mono combination contribute to the current multi-font identity; align with the chosen type pair and accent. |
-| `Modal` | Shared dialog frame and close handling | Strong radius, heavy shadow, and backdrop blur. Dialog markup has Escape handling but needs focus-management and reduced-motion review during implementation. |
-| `PenanceForm` | Breach details, penance selection, note, late-log/submit actions | Penance options use emoji and repeat bordered rounded controls. Validation and busy labels exist; make choice, receipt field, and primary resolution action easier to scan. |
-
-The UI also relies on shared utility classes in `src/lib/ui.ts` for cards, buttons, inputs, and labels. These are currently style-string conventions rather than reusable, typed primitives; Phase 2 should consolidate the presentation without changing domain behavior.
-
-## Design brief
-
-### Product personality
-
-Serious, accountable, calm, and slightly strict. The interface should feel like a dependable personal record, not a game or a threat display. Use plain language, visible consequences, and a clear next step. Reserve severity for actual breaches and destructive actions.
+## Visual language
 
 ### Color
 
-- **One brand accent:** forest green. Use it for the primary action, selected state, and positive completion; use theme-adjusted shades from the same hue family to maintain contrast.
-- **Neutrals:** warm paper and charcoal/graphite surfaces, with distinct text, muted-text, border, and raised-surface tokens. Avoid pure black/white as the default canvas.
-- **Semantic status:** use a restrained, accessible red only for breach/error/destructive meaning. Do not introduce amber, blue, violet, or per-habit accent colors as additional brand accents; pair status color with text/icons, never color alone.
-- Provide both light and dark token sets. Default to `prefers-color-scheme`, while keeping semantic roles and contrast consistent in either theme.
+Tokens live at the top of `src/index.css` and have light and dark values driven by
+`prefers-color-scheme`.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| App canvas | `#f5f6f2` warm paper | `#171b18` |
+| Surface | `#ffffff` | `#202621` |
+| Subtle surface | `#ecefea` | `#29312b` |
+| Primary text | `#202820` | `#edf1eb` |
+| Muted text | `#555f56` | `#b4beb4` |
+| Border | `#d3dad2` | `#3a463d` |
+| Accent | `#376548` forest green | `#a9c9ae` |
+| Accent soft | `#e7efe8` | `#293b2e` |
+| Danger | `#a33135` | `#f28a86` |
+| Danger soft | `#f8e9e8` | `#432b2b` |
+
+Rules:
+
+- Forest green is the only brand accent. It marks primary actions, active navigation, completed
+  states, and positive data.
+- Red is reserved for breaches, errors, and destructive actions. It is always paired with text or an
+  icon; color alone never carries meaning.
+- Habit icons are rendered as a shared lucide mark in the accent-soft tile. The schema still carries
+  a legacy `color` field, but the UI no longer exposes a per-habit color picker.
+- Both themes use the same semantic roles. Contrast is checked in both light and dark modes.
 
 ### Typography
 
-Use one Google Fonts pair: [DM Sans](https://fonts.google.com/specimen/DM+Sans) for all interface copy and headings, and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono) only for compact dates, scores, and technical metadata. This replaces the current serif/sans/mono trio; do not add another family.
+- **DM Sans** for all interface copy and headings.
+- **IBM Plex Mono** only for dates, scores, labels, and technical metadata.
+- No third family.
 
-Suggested scale (rem): body 1 (16px), small 0.875 (14px), label 0.75 (12px), page title 2.5–3 (40–48px), section title 1.5 (24px), metric 2–3 (32–48px). Use restrained weight and line-height; avoid using tiny, widely tracked uppercase text for essential content.
+The working scale is:
 
-### Layout and shape
+| Role | Size |
+| --- | --- |
+| Page title | `clamp(32px, 4vw, 44px)` |
+| Section title | `21px` |
+| Body | `15–16px` |
+| Small / metadata | `12–14px` |
+| Label / kicker | `11px`, mono, uppercase with restrained tracking |
+| Metric | `32px` mono, with a smaller sans unit |
 
-- **Spacing:** use a 4px base with an 8px rhythm: 4, 8, 12, 16, 24, 32, 40, 48, 64px. Use consistent page gutters and section gaps; add whitespace through layout, not empty decorative panels.
-- **Radii:** 4px for small controls, 8px for inputs and compact surfaces, 12px for cards/dialogs. Reserve full pills for badges or segmented controls, not every button and container.
-- **Elevation:** prefer borders and surface contrast. Use one subtle, low-opacity shadow for overlays if needed; no glow, colored shadow, or stacked shadow treatment.
-- Keep content left-aligned and layouts responsive from 360px through 1440px. Use a single strong page heading and one clearly primary action per screen.
+### Space, shape, and elevation
 
-### Motion and accessibility
+- 4px base with an 8px rhythm: `4, 8, 12, 16, 24, 32, 40, 48, 64`.
+- Radii: `4px` controls, `8px` inputs and marks, `12px` cards and dialogs, full pills only for
+  badges and status.
+- Cards use a 1px border and a flat surface. Dialogs use one low-opacity overlay shadow.
+- Content is left-aligned. Page headers put the title and primary action on one line on desktop and
+  stack them on mobile.
 
-Use 150–200ms transitions only for hover, focus, and dialog state. No ambient, looping, or entrance animation. Honor `prefers-reduced-motion` by removing nonessential transitions. Maintain WCAG AA contrast, visible keyboard focus, labelled fields, semantic status text, stable loading placeholders, and minimum 44px touch targets. Data visualizations must include a consistent scale/legend and keyboard-accessible detail, not rely on color or hover alone.
+### Motion
+
+- Hover, focus, and dialog transitions run at `160–180ms`.
+- There is no looping, entrance, or ambient animation.
+- `prefers-reduced-motion: reduce` collapses transitions and animations.
+
+## Layout
+
+- **Desktop:** a 72px top bar with brand, primary navigation, integrity score, account name, and sign
+  out. The page content is capped at `1120px`; the top bar inner width is capped at `1240px`.
+- **Tablet:** at `900px` the dashboard and settings switch to one column; the dashboard aside becomes
+  a two-column row; enforcement options stack.
+- **Mobile:** at `680px` the top navigation is replaced by a fixed bottom navigation bar with
+  icon-and-label links, 48px minimum touch targets, and safe-area padding. Page headers stack, and
+  page actions become full width. At `380px` the compact rules tighten further.
+- The main page rhythm is a `32px` gap with `40px` top and `64px` bottom padding on desktop.
+- Dialogs become bottom sheets below `639px`.
+
+## Screens
+
+### Boot and authentication
+
+`BootScreen` shows the wordmark and two skeleton bars while the session and profile load. It is a
+calm placeholder, not a spinner or pulsing dot.
+
+`AuthPage` is a two-column layout on desktop: a short product statement and three concrete benefits
+on the left, and a single account card on the right. On mobile the statement stacks above the card.
+The card presents **Explore the demo** first, then a sign-in/create-account switch, then email and
+password fields. Errors are inline and announced with `role="alert"`. The privacy note states that
+email verification is off for this build.
+
+### Dashboard
+
+The dashboard answers “what do I need to do today?” before showing history.
+
+- Page header: date, “Today’s plan”, completion summary, and **New commitment**.
+- Summary row: the integrity score with an earned/deducted bar, best active streak, and 30-day keep
+  rate.
+- **Due today:** one progress bar and one card per scheduled commitment. Each card shows the habit
+  mark, schedule, streak, stake, current status, and the primary **Mark complete** action. A
+  completed card gets a left accent edge.
+- **The record:** a 12-week heatmap with a legend for kept, partial, skipped, breach, and rest days.
+  Cells are keyboard-focusable and carry an accessible per-day description.
+- **Breaches:** the four most recent entries, with an open/clear badge and a link to the full ledger.
+- **Your contract:** the current enforcement level and the open-breach tolerance.
+
+### Commitments
+
+The commitments page is a compact list of active and archived contracts.
+
+- Summary strip: active count, total points at stake, best streak.
+- Active rows: habit mark, name, schedule, stake, streak, and **Edit**, **Archive**, **Delete**.
+- Archived rows are visually quieter and offer **Restore**.
+- Empty states use the shared `EmptyState` pattern.
+- **New commitment** opens a wide dialog with name, icon presets, stake presets, schedule presets,
+  and a custom weekday picker. The footer explains the consequence of a missed day.
+
+### Breach ledger
+
+The ledger is the full history of missed scheduled days.
+
+- Summary: total breaches, open, points forfeited, closed.
+- Filter: all entries, open, closed.
+- Each entry shows the habit mark, date, relative day, forfeited points, resolution note, and status.
+- Open entries offer **Log work late** and **Serve penance**.
+- A closing note explains the scoring rule: a resolution does not restore points.
+
+### Settings
+
+Settings is a two-column layout on desktop and one column below `900px`.
+
+- **Profile:** display name and account email.
+- **Enforcement:** three stacked options with plain-language consequences and the current open-breach
+  count.
+- **Google Calendar:** connect switch, status, linked-event count, sync action, last sync result, and
+  disconnect choices.
+- **Account:** sign out and the destructive **Delete all data** action.
+- **About your record:** a short explanation that integrity is derived, plus the commitment count.
+
+The danger zone is visually separated and uses danger styling only for the destructive action.
+
+### Lockdown
+
+Lockdown replaces the application shell when the unresolved-breach count exceeds the contract
+tolerance.
+
+- Header: wordmark and sign out.
+- Left: the breach count, the contract explanation, the open-breach list, and the instruction to
+  select a breach.
+- Right: a clearance card with the selected breach, penance choices, a required receipt, **Log work
+  late**, and **Serve penance**.
+- Mobile stacks the explanation above the clearance card; the breach list and penance grid remain
+  scannable, and the long form scrolls naturally.
+
+## Shared components
+
+| Component | Role | Design notes |
+| --- | --- | --- |
+| `AppShell` | Top bar, navigation, account, integrity, breach notice, mobile nav | One accent underline for the active route; the unresolved-breach notice is a single restrained strip. |
+| `HabitCard` | Today’s commitment row | Status is a badge with icon; complete cards get an accent edge; actions stay at the end of the row. |
+| `HabitForm` | Create/edit contract dialog | Icon, stake, and schedule are preset groups; custom weekdays only appear when needed. |
+| `Heatmap` | 12-week consistency grid | Five-state legend, keyboard focus, per-cell accessible label. |
+| `IntegrityChart` | Score plus earned/deducted bar | The bar is a figure with a text equivalent, not a bare chart. |
+| `Modal` | Shared dialog | Focus trap, Escape handling, body scroll lock, focus restoration, bottom-sheet layout on mobile. |
+| `PenanceForm` | Breach resolution | Penance choices, required receipt, late-log alternative, busy/error states. |
+| `Primitives` | Button, Input, TextArea, Card, Badge, Dialog, EmptyState, Skeleton | Typed, reusable building blocks; variants are `primary`, `secondary`, `ghost`, and `danger`. |
+| `Marks` | Habit and penance icon maps | Emoji values are mapped to lucide icons so the interface keeps one visual language. |
+
+## States and feedback
+
+- Loading: shared skeletons on boot and during session/profile load.
+- Empty: `EmptyState` with an icon, title, description, and an optional action.
+- Busy: buttons change copy and disable while a mutation is in flight; the local row remains visible.
+- Errors: inline `role="alert"` messages for forms and row actions; the Google Calendar failure is a
+  non-blocking global banner with **Retry** or **Reconnect & retry**.
+- Success: short inline confirmations such as “Changes saved” and the last Google sync result.
+- Destructive actions: confirmation dialogs with explicit consequences and a danger button.
+
+## Accessibility
+
+- Visible focus rings on interactive elements, including heatmap cells.
+- Minimum 44px touch targets for controls; mobile navigation links are at least 48px tall.
+- Form fields have labels; dialogs are labelled, modal, and focus-trapped.
+- Status uses text and icons, not color alone.
+- Data visualizations have legends, text equivalents, and keyboard-accessible detail.
+- Reduced-motion preference is honored.
+- Contrast is designed for WCAG AA in both light and dark themes.
+
+## Backend and data model
+
+The redesign runs on an AWS Amplify Gen 3 backend: managed Postgres plus email/password auth.
+
+| Table | Purpose |
+| --- | --- |
+| `profiles` | Display name and enforcement level, one row per user |
+| `habits` | Name, icon, legacy color token, weekday schedule, stake, start date, archive date |
+| `checkins` | One row per habit per date: `done` or `skipped` with a reason |
+| `strikes` | One row per missed scheduled date, with stake, resolution, and receipt |
+| `calendar_links` | Google event and calendar IDs for each linked habit, one row per habit |
+
+- Every table is owner-only under row-level security. Check-in, strike, and `calendar_links` inserts
+  also verify that the referenced habit belongs to `auth.uid()`.
+- `calendar_links` updates require habit ownership so a link cannot be moved to another user’s
+  habit. The unique `habit_id` constraint keeps one event link per habit.
+- Integrity is derived from check-ins and strikes in `src/lib/enforcement.ts`; it is never stored as
+  a mutable total.
+- `src/lib/api.ts` owns Data API access. `reconcile()` creates strikes for past scheduled days
+  without a check-in and closes strikes that now have a check-in. The unique `(habit_id,
+  missed_date)` constraint makes reconciliation idempotent.
+- `src/state/AppData.tsx` owns the session, profile bootstrap, snapshot loading, and mutations. Every
+  action calls the API and then refreshes, so the database remains the source of truth.
+- The Google Calendar token lives only in module memory in `src/lib/googleCalendar.ts`. It is never
+  written to storage or the database. Google failures never block a habit save; the UI keeps the
+  local change and offers a retry.
+
+Schema changes are new files in `migrations/`; the calendar-link migration is
+`migrations/20261216065712_add_calendar_links_for_google_calendar_events.sql`.
+
+## Implementation map
+
+| Area | Files |
+| --- | --- |
+| App shell and routing | `src/App.tsx`, `src/components/AppShell.tsx` |
+| Design tokens and responsive CSS | `src/index.css` |
+| Shared primitives | `src/components/Primitives.tsx`, `src/components/Marks.tsx` |
+| Dashboard and record | `src/pages/DashboardPage.tsx`, `src/components/Heatmap.tsx`, `src/components/IntegrityChart.tsx` |
+| Commitments | `src/pages/HabitsPage.tsx`, `src/components/HabitForm.tsx`, `src/components/HabitCard.tsx` |
+| Ledger and lockdown | `src/pages/LedgerPage.tsx`, `src/components/Lockdown.tsx`, `src/components/PenanceForm.tsx` |
+| Settings and Google Calendar | `src/pages/SettingsPage.tsx`, `src/lib/googleCalendar.ts`, `src/lib/calendarEvent.ts` |
+| Backend access | `src/lib/api.ts`, `src/state/AppData.tsx`, `migrations/` |
+
+## Screenshot set
+
+The screenshots in this folder are captured from the implemented design at 1440px desktop width and
+390px mobile width.
+
+- [Authentication](screenshot-auth.png)
+- [Dashboard](screenshot-dashboard.png)
+- [Commitments](screenshot-habits.png)
+- [Breach ledger](screenshot-ledger.png)
+- [Breach ledger after resolution](screenshot-ledger-clean.png)
+- [Settings](screenshot-settings.png)
+- [Lockdown](screenshot-lockdown.png)
+- [Mobile authentication](screenshot-mobile-auth.png)
+- [Mobile lockdown](screenshot-mobile-lockdown.png)
+
+![Dashboard](screenshot-dashboard.png)
+
+![Lockdown](screenshot-lockdown.png)
