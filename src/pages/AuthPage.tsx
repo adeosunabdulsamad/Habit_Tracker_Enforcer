@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowRight, Check, Flame, ShieldAlert, Target } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Check, Flame, Mail, ShieldAlert, Target } from 'lucide-react'
 import { errorMessage } from '../lib/backend'
 import { useApp } from '../state/AppData'
 import { Logo } from '../components/Logo'
@@ -23,19 +24,47 @@ const FEATURES = [
   },
 ]
 
+type AuthMode = 'signin' | 'signup' | 'forgot'
+
 export function AuthPage() {
-  const { signIn, signUp, enterDemo, bootError } = useApp()
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const { signIn, signUp, requestPasswordReset, enterDemo, bootError } = useApp()
+  const [searchParams] = useSearchParams()
+  const [mode, setMode] = useState<AuthMode>(() =>
+    searchParams.get('forgot') === '1' ? 'forgot' : 'signin',
+  )
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [demoBusy, setDemoBusy] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next)
+    setError(null)
+    setResetSent(false)
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     setError(null)
+    if (mode === 'forgot') {
+      if (!email.trim()) {
+        setError('Enter the email for your account.')
+        return
+      }
+      setBusy(true)
+      try {
+        await requestPasswordReset(email)
+        setResetSent(true)
+      } catch (caught) {
+        setError(errorMessage(caught))
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     if (!email.trim() || !password) {
       setError('Email and password are required.')
       return
@@ -66,6 +95,28 @@ export function AuthPage() {
       setDemoBusy(false)
     }
   }
+
+  const title =
+    mode === 'signin'
+      ? 'Welcome back'
+      : mode === 'signup'
+        ? 'Create your account'
+        : 'Reset your password'
+  const description =
+    mode === 'signin'
+      ? 'Sign in to review today’s commitments.'
+      : mode === 'signup'
+        ? 'Start with a name, email, and password.'
+        : 'Enter your account email and we’ll send a one-time reset link.'
+  const submitLabel = busy
+    ? mode === 'forgot'
+      ? 'Sending…'
+      : 'Working…'
+    : mode === 'signin'
+      ? 'Sign in'
+      : mode === 'signup'
+        ? 'Create account'
+        : 'Send reset link'
 
   return (
     <main className="auth-page">
@@ -98,95 +149,146 @@ export function AuthPage() {
           <Card className="auth-card">
             <p className="section-kicker">Your account</p>
             <h2 id="auth-form-title" className="auth-form-title">
-              {mode === 'signin' ? 'Welcome back' : 'Create your account'}
+              {title}
             </h2>
-            <p className="auth-form-description">
-              {mode === 'signin'
-                ? 'Sign in to review today’s commitments.'
-                : 'Start with a name, email, and password.'}
-            </p>
+            <p className="auth-form-description">{description}</p>
 
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={startDemo}
-              disabled={demoBusy || busy}
-              className="auth-demo-button"
-            >
-              <span>{demoBusy ? 'Preparing demo…' : 'Explore the demo'}</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </Button>
-            <p className="auth-demo-note">
-              No email needed. The demo opens with a sample record and unresolved breaches.
-            </p>
-
-            <div className="auth-divider"><span>or use your account</span></div>
-
-            <div className="auth-mode-tabs" role="group" aria-label="Account action">
-              {(['signin', 'signup'] as const).map((entry) => (
+            {mode !== 'forgot' ? (
+              <>
                 <Button
-                  key={entry}
-                  variant={mode === entry ? 'primary' : 'secondary'}
+                  variant="secondary"
                   type="button"
-                  aria-pressed={mode === entry}
-                  onClick={() => {
-                    setMode(entry)
-                    setError(null)
-                  }}
+                  onClick={startDemo}
+                  disabled={demoBusy || busy}
+                  className="auth-demo-button"
                 >
-                  {entry === 'signin' ? 'Sign in' : 'Create account'}
+                  <span>{demoBusy ? 'Preparing demo…' : 'Explore the demo'}</span>
+                  <ArrowRight size={17} aria-hidden="true" />
                 </Button>
-              ))}
-            </div>
+                <p className="auth-demo-note">
+                  No email needed. The demo opens with a sample record and unresolved breaches.
+                </p>
 
-            <form onSubmit={submit} className="auth-form">
-              {mode === 'signup' ? (
+                <div className="auth-divider"><span>or use your account</span></div>
+
+                <div className="auth-mode-tabs" role="group" aria-label="Account action">
+                  {(['signin', 'signup'] as const).map((entry) => (
+                    <Button
+                      key={entry}
+                      variant={mode === entry ? 'primary' : 'secondary'}
+                      type="button"
+                      aria-pressed={mode === entry}
+                      onClick={() => switchMode(entry)}
+                    >
+                      {entry === 'signin' ? 'Sign in' : 'Create account'}
+                    </Button>
+                  ))}
+                </div>
+              </>
+            ) : null}
+
+            {mode === 'forgot' && resetSent ? (
+              <>
+                <div className="auth-notice" role="status">
+                  <span className="auth-notice-icon" aria-hidden="true">
+                    <Mail size={18} />
+                  </span>
+                  <div>
+                    <strong>Check your email</strong>
+                    <p>
+                      If an account exists for {email.trim()}, we sent a password reset link. It
+                      expires in 1 hour.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="primary"
+                  type="button"
+                  className="auth-submit"
+                  onClick={() => switchMode('signin')}
+                >
+                  <ArrowLeft size={17} aria-hidden="true" />
+                  Back to sign in
+                </Button>
+              </>
+            ) : (
+              <form onSubmit={submit} className="auth-form">
+                {mode === 'signup' ? (
+                  <div className="field-group">
+                    <label htmlFor="name" className="field-label">Display name</label>
+                    <Input
+                      id="name"
+                      className="field-control"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Your name"
+                      autoComplete="name"
+                    />
+                  </div>
+                ) : null}
                 <div className="field-group">
-                  <label htmlFor="name" className="field-label">Display name</label>
+                  <label htmlFor="email" className="field-label">Email</label>
                   <Input
-                    id="name"
+                    id="email"
+                    type="email"
                     className="field-control"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="Your name"
-                    autoComplete="name"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
                   />
                 </div>
-              ) : null}
-              <div className="field-group">
-                <label htmlFor="email" className="field-label">Email</label>
-                <Input
-                  id="email"
-                  type="email"
-                  className="field-control"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                />
-              </div>
-              <div className="field-group">
-                <label htmlFor="password" className="field-label">Password</label>
-                <Input
-                  id="password"
-                  type="password"
-                  className="field-control"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
-                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                />
-              </div>
+                {mode !== 'forgot' ? (
+                  <div className="field-group">
+                    <label htmlFor="password" className="field-label">Password</label>
+                    <Input
+                      id="password"
+                      type="password"
+                      className="field-control"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      placeholder="At least 8 characters"
+                      autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                    />
+                  </div>
+                ) : null}
+                {mode === 'signin' ? (
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    className="auth-forgot-link"
+                    onClick={() => switchMode('forgot')}
+                  >
+                    Forgot password?
+                  </Button>
+                ) : null}
 
-              {error ?? bootError ? (
-                <p role="alert" className="inline-error">{error ?? bootError}</p>
-              ) : null}
+                {error ?? bootError ? (
+                  <p role="alert" className="inline-error">{error ?? bootError}</p>
+                ) : null}
 
-              <Button variant="primary" type="submit" className="auth-submit" disabled={busy || demoBusy}>
-                <Check size={17} aria-hidden="true" />
-                {busy ? 'Working…' : mode === 'signin' ? 'Sign in' : 'Create account'}
-              </Button>
-            </form>
+                <Button variant="primary" type="submit" className="auth-submit" disabled={busy || demoBusy}>
+                  {mode === 'forgot' ? (
+                    <Mail size={17} aria-hidden="true" />
+                  ) : (
+                    <Check size={17} aria-hidden="true" />
+                  )}
+                  {submitLabel}
+                </Button>
+                {mode === 'forgot' ? (
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    className="auth-submit"
+                    onClick={() => switchMode('signin')}
+                    disabled={busy}
+                  >
+                    <ArrowLeft size={16} aria-hidden="true" />
+                    Back to sign in
+                  </Button>
+                ) : null}
+              </form>
+            )}
           </Card>
           <p className="auth-privacy-note">
             Email verification is off for this build. Your record is private to your account.

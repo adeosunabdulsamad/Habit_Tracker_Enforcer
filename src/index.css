@@ -1506,6 +1506,71 @@
       margin-top: 4px;
     }
 
+    .auth-forgot-link {
+      justify-self: end;
+      padding: 6px 4px;
+      font-size: 11px;
+    }
+
+    .auth-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      background: var(--surface-subtle);
+      padding: 14px;
+      color: var(--text-primary);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .auth-notice + .auth-submit {
+      margin-top: 14px;
+    }
+
+    .auth-notice-icon {
+      display: grid;
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border-radius: var(--radius-control);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .auth-notice strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 14px;
+    }
+
+    .auth-notice p {
+      margin: 0;
+      color: var(--text-muted);
+    }
+
+    .reset-password-page {
+      display: grid;
+      place-items: center;
+    }
+
+    .reset-password-layout {
+      display: grid;
+      width: min(100%, 460px);
+      gap: 16px;
+    }
+
+    .reset-password-card .auth-form {
+      margin-top: 20px;
+    }
+
+    .reset-password-actions {
+      display: grid;
+      gap: 8px;
+    }
+
     .auth-privacy-note {
       margin: 12px 4px 0;
     }
@@ -2506,6 +2571,7 @@ body {
   font-weight: 500;
   line-height: 1.25;
   text-align: center;
+  text-decoration: none;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   transition:

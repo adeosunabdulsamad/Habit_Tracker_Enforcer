@@ -1,10 +1,11 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { Logo } from './components/Logo'
 import { AuthPage } from './pages/AuthPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { HabitsPage } from './pages/HabitsPage'
 import { LedgerPage } from './pages/LedgerPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { AppDataProvider, useApp } from './state/AppData'
 import { Skeleton } from './components/Primitives'
@@ -24,6 +25,8 @@ function BootScreen() {
 
 function Gate() {
   const { status } = useApp()
+  const location = useLocation()
+  if (location.pathname === '/reset-password') return <ResetPasswordPage />
   if (status === 'booting') return <BootScreen />
   if (status === 'signed-out') return <AuthPage />
   return (

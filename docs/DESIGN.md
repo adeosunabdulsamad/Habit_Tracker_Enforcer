@@ -106,6 +106,10 @@ The card presents **Explore the demo** first, then a sign-in/create-account swit
 password fields. Errors are inline and announced with `role="alert"`. The privacy note states that
 email verification is off for this build.
 
+Sign-in includes **Forgot password?**, which switches to an email-only request form with a generic
+success message. The emailed link opens `/reset-password?token=…`; that screen validates the new
+password and shows an unavailable-link state when the token is missing, invalid, or expired.
+
 ### Dashboard
 
 The dashboard answers “what do I need to do today?” before showing history.
@@ -147,6 +151,8 @@ The ledger is the full history of missed scheduled days.
 Settings is a two-column layout on desktop and one column below `900px`.
 
 - **Profile:** display name and account email.
+- **Password:** current password, new password, and confirmation; changing it signs out other
+  devices.
 - **Enforcement:** three stacked options with plain-language consequences and the current open-breach
   count.
 - **Google Calendar:** connect switch, status, linked-event count, sync action, last sync result, and

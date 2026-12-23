@@ -12,6 +12,28 @@ describe('errorMessage', () => {
     expect(errorMessage({ code: 'PASSWORD_TOO_SHORT' })).toBe(
       'That password is too short. Use at least 8 characters.',
     )
+    expect(errorMessage({ code: 'PASSWORD_TOO_LONG' })).toBe(
+      'That password is too long. Use 128 characters or fewer.',
+    )
+  })
+
+  it('maps password reset and change failures to readable messages', () => {
+    expect(errorMessage({ code: 'INVALID_PASSWORD' })).toBe('That current password is incorrect.')
+    expect(errorMessage({ code: 'CREDENTIAL_ACCOUNT_NOT_FOUND' })).toBe(
+      'This account does not have a password to change.',
+    )
+    expect(errorMessage({ code: 'INVALID_TOKEN' })).toBe(
+      'This reset link is invalid or has expired. Request a new one.',
+    )
+    expect(errorMessage({ code: 'TOKEN_EXPIRED' })).toBe(
+      'This reset link is invalid or has expired. Request a new one.',
+    )
+    expect(errorMessage({ code: 'RESET_PASSWORD_DISABLED' })).toBe(
+      'Password reset is not available right now.',
+    )
+    expect(errorMessage({ code: 'SAME_PASSWORD' })).toBe(
+      'Choose a password different from your current one.',
+    )
   })
 
   it('maps network and availability failures to readable messages', () => {

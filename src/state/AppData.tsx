@@ -77,6 +77,9 @@ interface AppContextValue {
   google: GoogleCalendarUiState
   signIn(email: string, password: string): Promise<void>
   signUp(name: string, email: string, password: string): Promise<void>
+  requestPasswordReset(email: string): Promise<void>
+  resetPassword(token: string, newPassword: string): Promise<void>
+  changePassword(currentPassword: string, newPassword: string): Promise<void>
   enterDemo(): Promise<void>
   signOut(): Promise<void>
   refresh(): Promise<void>
@@ -270,6 +273,31 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       await adoptSession()
     },
     [adoptSession],
+  )
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const result = await backend().auth.requestPasswordReset({
+      email: email.trim(),
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+    if (result.error) throw result.error
+  }, [])
+
+  const resetPassword = useCallback(async (token: string, newPassword: string) => {
+    const result = await backend().auth.resetPassword({ token, newPassword })
+    if (result.error) throw result.error
+  }, [])
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      const result = await backend().auth.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: true,
+      })
+      if (result.error) throw result.error
+    },
+    [],
   )
 
   const enterDemo = useCallback(async () => {
@@ -838,6 +866,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       google,
       signIn,
       signUp,
+      requestPasswordReset,
+      resetPassword,
+      changePassword,
       enterDemo,
       signOut,
       refresh,
@@ -869,6 +900,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       google,
       signIn,
       signUp,
+      requestPasswordReset,
+      resetPassword,
+      changePassword,
       enterDemo,
       signOut,
       refresh,

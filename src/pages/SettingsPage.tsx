@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   CalendarDays,
   Check,
+  KeyRound,
   LogOut,
   RefreshCw,
   ShieldAlert,
@@ -37,6 +38,7 @@ export function SettingsPage() {
     google,
     saveProfile,
     signOut,
+    changePassword,
     clearAllData,
     connectGoogleCalendar,
     disconnectGoogleCalendar,
@@ -46,6 +48,12 @@ export function SettingsPage() {
   const [savingName, setSavingName] = useState(false)
   const [nameSaved, setNameSaved] = useState(false)
   const [nameError, setNameError] = useState<string | null>(null)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordBusy, setPasswordBusy] = useState(false)
+  const [passwordSaved, setPasswordSaved] = useState(false)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
   const [levelBusy, setLevelBusy] = useState<EnforcementLevel | null>(null)
   const [levelError, setLevelError] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -101,6 +109,48 @@ export function SettingsPage() {
       setNameError(errorMessage(caught))
     } finally {
       setSavingName(false)
+    }
+  }
+
+  const savePassword = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setPasswordError(null)
+    setPasswordSaved(false)
+    if (!currentPassword) {
+      setPasswordError('Enter your current password.')
+      return
+    }
+    if (!newPassword) {
+      setPasswordError('Enter a new password.')
+      return
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('Use at least 8 characters for your new password.')
+      return
+    }
+    if (newPassword.length > 128) {
+      setPasswordError('Use 128 characters or fewer for your new password.')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Those new passwords do not match.')
+      return
+    }
+    if (newPassword === currentPassword) {
+      setPasswordError('Choose a password different from your current one.')
+      return
+    }
+    setPasswordBusy(true)
+    try {
+      await changePassword(currentPassword, newPassword)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setPasswordSaved(true)
+    } catch (caught) {
+      setPasswordError(errorMessage(caught))
+    } finally {
+      setPasswordBusy(false)
     }
   }
 
@@ -204,6 +254,67 @@ export function SettingsPage() {
                   <Check size={16} aria-hidden="true" /> {savingName ? 'Saving…' : 'Save name'}
                 </Button>
                 {nameSaved ? <span className="settings-saved">Changes saved</span> : null}
+              </div>
+            </form>
+          </Card>
+
+          <Card as="section" className="settings-section">
+            <div className="settings-section-heading">
+              <p className="section-kicker">Security</p>
+              <h2 className="section-title">Password</h2>
+              <p className="section-description">
+                Change the password you use to sign in. This signs out your other devices.
+              </p>
+            </div>
+            <form onSubmit={savePassword} className="settings-form">
+              <div className="field-group">
+                <label htmlFor="current-password" className="field-label">Current password</label>
+                <Input
+                  id="current-password"
+                  type="password"
+                  className="field-control"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  autoComplete="current-password"
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="new-password" className="field-label">New password</label>
+                <Input
+                  id="new-password"
+                  type="password"
+                  className="field-control"
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  placeholder="At least 8 characters"
+                  autoComplete="new-password"
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="confirm-new-password" className="field-label">
+                  Confirm new password
+                </label>
+                <Input
+                  id="confirm-new-password"
+                  type="password"
+                  className="field-control"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder="Repeat your new password"
+                  autoComplete="new-password"
+                />
+              </div>
+              {passwordError ? <p role="alert" className="inline-error">{passwordError}</p> : null}
+              <div className="form-actions form-actions-start">
+                <Button variant="primary" type="submit" disabled={passwordBusy}>
+                  <KeyRound size={16} aria-hidden="true" />{' '}
+                  {passwordBusy ? 'Updating…' : 'Change password'}
+                </Button>
+                {passwordSaved ? (
+                  <span role="status" className="settings-saved">
+                    Password changed. Other devices signed out.
+                  </span>
+                ) : null}
               </div>
             </form>
           </Card>

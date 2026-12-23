@@ -167,8 +167,10 @@ npm test                      # domain-logic unit tests
 npm run build                 # typecheck + production build
 ```
 
-`local run` prints the app URL and the local backend endpoint. Sign-up emails (if verification is
-enabled later) land in the Mailpit URL printed by `aws amplifygen3 local status`.
+`local run` prints the app URL and the local backend endpoint. Sign-up verification and password
+reset emails land in the Mailpit URL printed by `aws amplifygen3 local status`. Use a real-looking
+local address such as `you@local.dev`; reserved test domains are refused by the deployed shared
+sender, while local mail goes to Mailpit.
 
 Google Calendar is optional locally. Add `VITE_GOOGLE_CLIENT_ID` to `.env.local` (see
 [Configure the client ID](#configure-the-client-id)) and restart `local run` before testing it.

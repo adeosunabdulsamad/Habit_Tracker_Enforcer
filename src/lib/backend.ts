@@ -34,7 +34,17 @@ export function errorMessage(error: unknown): string {
     if (candidate.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL')
       return 'An account already exists for that email. Sign in instead.'
     if (candidate.code === 'PASSWORD_TOO_SHORT') return 'That password is too short. Use at least 8 characters.'
+    if (candidate.code === 'PASSWORD_TOO_LONG') return 'That password is too long. Use 128 characters or fewer.'
+    if (candidate.code === 'INVALID_PASSWORD') return 'That current password is incorrect.'
+    if (candidate.code === 'CREDENTIAL_ACCOUNT_NOT_FOUND')
+      return 'This account does not have a password to change.'
+    if (candidate.code === 'INVALID_TOKEN' || candidate.code === 'TOKEN_EXPIRED')
+      return 'This reset link is invalid or has expired. Request a new one.'
+    if (candidate.code === 'RESET_PASSWORD_DISABLED')
+      return 'Password reset is not available right now.'
     if (candidate.code === 'INVALID_EMAIL') return 'Enter a valid email address.'
+    if (candidate.code === 'SAME_PASSWORD' || candidate.code === 'same_password')
+      return 'Choose a password different from your current one.'
     if (candidate.code === 'DATABASE_UNAVAILABLE')
       return 'The service is temporarily unavailable. Please try again in a moment.'
     if (candidate.code === 'over_request_rate_limit' || candidate.code === 'RATE_LIMITED')
