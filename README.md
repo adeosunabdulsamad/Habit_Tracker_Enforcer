@@ -86,7 +86,7 @@ optional: the habit tracker keeps working when it is not connected.
    app to **Authorized JavaScript origins**, for example:
    - `http://localhost:5173`
    - `https://preview-nhyo--habit-enforcer.amplify.app`
-   - the production URL, once it exists
+   - `https://habit-enforcer.amplify.app`
 4. No client secret is used and no redirect URI is required by the Google Identity Services token
    client. Never put a client secret in this project.
 
@@ -109,8 +109,8 @@ aws amplifygen3 var set VITE_GOOGLE_CLIENT_ID your-client-id.apps.googleusercont
   --env preview --env production
 ```
 
-The same value is injected into `npm run build`. A missing value disables the Connect toggle and
-shows a setup note in Settings.
+The same value is injected into `npm run build`. A missing value hides the Google Calendar
+integration in Settings; the rest of the app works unchanged.
 
 ### What the integration does
 
@@ -176,9 +176,17 @@ Google Calendar is optional locally. Add `VITE_GOOGLE_CLIENT_ID` to `.env.local`
 ### Deploy
 
 ```bash
-aws amplifygen3 deploy              # preview environment
+# preview: target the redesign backend branch (also deployed by Git pushes to redesign)
+aws amplifygen3 deploy \
+  --branch-arn arn:aws:amplifygen3:us-east-1:026090525382:app/habit-enforcer/environment/preview/branch/redesign
+
+# production (only after explicit approval; Git pushes to main also deploy it)
 aws amplifygen3 deploy -e production
 ```
+
+A plain `aws amplifygen3 deploy` targets the legacy `source-upload` preview branch, which has a
+separate database and sign-in users; always pass `--branch-arn` for preview to keep accounts on the
+canonical `redesign` branch.
 
 The build runs `npm ci && npm run build`; `amplify.jsonc` publishes `dist/` with an SPA fallback.
 

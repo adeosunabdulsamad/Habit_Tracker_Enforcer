@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="app-content">
-        {google.error ? (
+        {google.configured && google.error ? (
           <div className="google-sync-banner" role="alert">
             <div className="google-sync-banner-copy">
               <CalendarX2 size={18} aria-hidden="true" />

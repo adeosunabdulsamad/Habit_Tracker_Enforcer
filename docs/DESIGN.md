@@ -150,7 +150,7 @@ Settings is a two-column layout on desktop and one column below `900px`.
 - **Enforcement:** three stacked options with plain-language consequences and the current open-breach
   count.
 - **Google Calendar:** connect switch, status, linked-event count, sync action, last sync result, and
-  disconnect choices.
+  disconnect choices. The card is hidden when `VITE_GOOGLE_CLIENT_ID` is empty.
 - **Account:** sign out and the destructive **Delete all data** action.
 - **About your record:** a short explanation that integrity is derived, plus the commitment count.
 

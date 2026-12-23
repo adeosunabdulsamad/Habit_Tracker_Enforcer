@@ -2619,7 +2619,7 @@ body {
 
 .ui-input::placeholder {
   color: var(--text-muted);
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .ui-input:focus {

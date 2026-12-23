@@ -249,113 +249,106 @@ export function SettingsPage() {
             {levelError ? <p role="alert" className="inline-error">{levelError}</p> : null}
           </Card>
 
-          <Card as="section" className="settings-section google-calendar-section">
-            <div className="settings-section-heading">
-              <p className="section-kicker">Integration</p>
-              <h2 className="section-title">Google Calendar</h2>
-              <p className="section-description">
-                Mirror active commitments as recurring events at 9:00–9:30 AM in your local time
-                zone with a 10-minute reminder. Editing updates the event; archiving or deleting
-                removes it.
-              </p>
-            </div>
-
-            {!google.configured ? (
-              <p role="status" className="google-config-note">
-                Google Calendar is not configured for this build. Add{' '}
-                <code>VITE_GOOGLE_CLIENT_ID</code> to the environment and rebuild.
-              </p>
-            ) : null}
-
-            <div className="google-connect-row">
-              <div className="google-connect-copy">
-                <p id="google-calendar-toggle-label" className="google-connect-title">
-                  Connect Google Calendar
-                </p>
-                <p className="google-connect-hint">
-                  Disconnecting leaves your Google events alone unless you choose to remove them.
+          {google.configured ? (
+            <Card as="section" className="settings-section google-calendar-section">
+              <div className="settings-section-heading">
+                <p className="section-kicker">Integration</p>
+                <h2 className="section-title">Google Calendar</h2>
+                <p className="section-description">
+                  Mirror active commitments as recurring events at 9:00–9:30 AM in your local time
+                  zone with a 10-minute reminder. Editing updates the event; archiving or deleting
+                  removes it.
                 </p>
               </div>
-              <button
-                type="button"
-                role="switch"
-                className="google-toggle"
-                aria-checked={googleConnected}
-                aria-labelledby="google-calendar-toggle-label"
-                onClick={toggleGoogleCalendar}
-                disabled={!google.configured || googleBusy}
-              >
-                <span className="google-toggle-thumb" aria-hidden="true" />
-              </button>
-            </div>
 
-            <div className="google-status-line">
-              <span className={cn('google-status-pill', `is-${google.status}`)}>
-                <span className="google-status-dot" aria-hidden="true" />
-                {googleStatusLabel}
-              </span>
-              <span>{googleStatusDetail}</span>
-            </div>
-            <p className="google-calendar-meta">
-              {google.linkedCount === 0
-                ? 'No events linked yet.'
-                : googleConnected
-                  ? `${linkedEventsLabel} ${google.linkedCount === 1 ? 'is' : 'are'} managed by Habit Enforcer.`
-                  : `${linkedEventsLabel} ${google.linkedCount === 1 ? 'remains' : 'remain'} in Google Calendar.`}
-            </p>
+              <div className="google-connect-row">
+                <div className="google-connect-copy">
+                  <p id="google-calendar-toggle-label" className="google-connect-title">
+                    Connect Google Calendar
+                  </p>
+                  <p className="google-connect-hint">
+                    Disconnecting leaves your Google events alone unless you choose to remove them.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  className="google-toggle"
+                  aria-checked={googleConnected}
+                  aria-labelledby="google-calendar-toggle-label"
+                  onClick={toggleGoogleCalendar}
+                  disabled={googleBusy}
+                >
+                  <span className="google-toggle-thumb" aria-hidden="true" />
+                </button>
+              </div>
 
-            <div className="google-calendar-actions">
-              <Button
-                variant="secondary"
-                type="button"
-                onClick={() => void syncAllGoogleCalendar()}
-                disabled={
-                  !google.configured || google.status === 'disconnected' || googleBusy
-                }
-              >
-                <RefreshCw size={15} aria-hidden="true" /> {google.busy ? 'Syncing…' : 'Sync all habits'}
-              </Button>
-              {googleExpired ? (
+              <div className="google-status-line">
+                <span className={cn('google-status-pill', `is-${google.status}`)}>
+                  <span className="google-status-dot" aria-hidden="true" />
+                  {googleStatusLabel}
+                </span>
+                <span>{googleStatusDetail}</span>
+              </div>
+              <p className="google-calendar-meta">
+                {google.linkedCount === 0
+                  ? 'No events linked yet.'
+                  : googleConnected
+                    ? `${linkedEventsLabel} ${google.linkedCount === 1 ? 'is' : 'are'} managed by Habit Enforcer.`
+                    : `${linkedEventsLabel} ${google.linkedCount === 1 ? 'remains' : 'remain'} in Google Calendar.`}
+              </p>
+
+              <div className="google-calendar-actions">
                 <Button
                   variant="secondary"
                   type="button"
-                  onClick={() => void connectGoogleCalendar()}
-                  disabled={!google.configured || googleBusy}
+                  onClick={() => void syncAllGoogleCalendar()}
+                  disabled={google.status === 'disconnected' || googleBusy}
                 >
-                  <CalendarDays size={15} aria-hidden="true" /> Reconnect
+                  <RefreshCw size={15} aria-hidden="true" /> {google.busy ? 'Syncing…' : 'Sync all habits'}
                 </Button>
-              ) : null}
-              {googleConnected || googleExpired ? (
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={openDisconnect}
-                  disabled={googleBusy}
-                >
-                  <Unplug size={15} aria-hidden="true" /> Disconnect
-                </Button>
-              ) : null}
-            </div>
+                {googleExpired ? (
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    onClick={() => void connectGoogleCalendar()}
+                    disabled={googleBusy}
+                  >
+                    <CalendarDays size={15} aria-hidden="true" /> Reconnect
+                  </Button>
+                ) : null}
+                {googleConnected || googleExpired ? (
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    onClick={openDisconnect}
+                    disabled={googleBusy}
+                  >
+                    <Unplug size={15} aria-hidden="true" /> Disconnect
+                  </Button>
+                ) : null}
+              </div>
 
-            <div className="google-sync-result" role="status" aria-live="polite">
-              <span className="field-label">Last sync result</span>
-              {google.lastSync ? (
-                <p
-                  className={cn(
-                    'google-sync-result-text',
-                    google.lastSync.ok ? 'is-ok' : 'is-error',
-                  )}
-                >
-                  <span className="google-sync-result-time">
-                    {formatSyncTime(google.lastSync.at)}
-                  </span>{' '}
-                  — {google.lastSync.message}
-                </p>
-              ) : (
-                <p className="google-sync-result-text">No sync yet in this session.</p>
-              )}
-            </div>
-          </Card>
+              <div className="google-sync-result" role="status" aria-live="polite">
+                <span className="field-label">Last sync result</span>
+                {google.lastSync ? (
+                  <p
+                    className={cn(
+                      'google-sync-result-text',
+                      google.lastSync.ok ? 'is-ok' : 'is-error',
+                    )}
+                  >
+                    <span className="google-sync-result-time">
+                      {formatSyncTime(google.lastSync.at)}
+                    </span>{' '}
+                    — {google.lastSync.message}
+                  </p>
+                ) : (
+                  <p className="google-sync-result-text">No sync yet in this session.</p>
+                )}
+              </div>
+            </Card>
+          ) : null}
         </div>
 
         <aside className="settings-secondary">

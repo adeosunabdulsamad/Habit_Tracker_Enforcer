@@ -17,6 +17,10 @@ npm run build                    # typecheck + Vite production build into dist/
 aws amplifygen3 deploy           # preview deploy (production needs the user's explicit yes)
 ```
 
+Preview deploys must target the `redesign` branch (`--branch-arn`, or a Git push to `redesign`); a
+plain `aws amplifygen3 deploy` targets the legacy `source-upload` branch and switches the preview
+backend. See **Deployment facts** below.
+
 - Docker Desktop must be running; `local run` fails with `container_runtime_not_found` otherwise.
 - `local run` trusts the dev-server origin and injects `AMPLIFY_BACKEND_URL` /
   `AMPLIFY_BACKEND_PUBLISHABLE_KEY`. Do not start Vite separately or hard-code the backend URL.
@@ -61,17 +65,23 @@ aws amplifygen3 deploy           # preview deploy (production needs the user's e
 ## Deployment facts
 
 - Amplify app `habit-enforcer` in `us-east-1`, account `026090525382`.
-- Preview: https://preview-nhyo--habit-enforcer.amplify.app (environment `preview`, branch
-  `source-upload`, backend `https://source-upload-1fef4f--habit-enforcer.backend.amplify.app`).
-- Production is **not deployed**; it needs the user's explicit yes before
-  `aws amplifygen3 deploy -e production`.
+- Preview: https://preview-nhyo--habit-enforcer.amplify.app (environment `preview`, active backend
+  branch `redesign`, backend `https://redesign-s3id--habit-enforcer.backend.amplify.app`). The legacy
+  `source-upload` branch still exists with a separate database and users. A plain
+  `aws amplifygen3 deploy` targets `source-upload` and switches the preview alias, making `redesign`
+  accounts appear missing. Deploy preview with a Git push to `redesign` or pass the `redesign` branch
+  ARN:
+  `aws amplifygen3 deploy --branch-arn arn:aws:amplifygen3:us-east-1:026090525382:app/habit-enforcer/environment/preview/branch/redesign`.
+- Production: https://habit-enforcer.amplify.app (environment `production`, branch `production`,
+  backend `https://habit-enforcer.backend.amplify.app`) is live on the old `main` build. A new
+  production deploy needs the user's explicit yes before `aws amplifygen3 deploy -e production`.
 - GitHub: https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer (public, `main`).
 - The deployed build has `AMPLIFY_BACKEND_URL` / `AMPLIFY_BACKEND_PUBLISHABLE_KEY` injected by
   Amplify at build time; never hard-code them.
-- The Google Calendar integration is **deployed to preview** (deployment `gjl2jlu6jn`).
-  `VITE_GOOGLE_CLIENT_ID` is set in `preview`, and the client ID is present in the deployed bundle.
-  Production still needs the variable plus the production origin in the Google OAuth client's
-  authorized JavaScript origins. The client ID is public; there is no client secret.
+- The Google Calendar integration is **deployed to preview** (deployment `eug8zxjde6`, branch
+  `redesign`). `VITE_GOOGLE_CLIENT_ID` is set in `preview`, and the client ID is present in the
+  deployed bundle. Production still needs the variable plus the production origin in the Google OAuth
+  client's authorized JavaScript origins. The client ID is public; there is no client secret.
 - Real Google OAuth consent and live Calendar API calls have **not** been verified on preview; the
   Settings card was checked with a throwaway account. Confirm the preview origin is listed in the
   Google OAuth client before testing Connect.
