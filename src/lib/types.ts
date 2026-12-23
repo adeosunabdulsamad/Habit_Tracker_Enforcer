@@ -53,6 +53,15 @@ export interface Strike {
   created_at: string
 }
 
+export interface CalendarLink {
+  id: number
+  owner_id: string
+  habit_id: number
+  google_event_id: string
+  calendar_id: string
+  created_at: string
+}
+
 export interface NewHabit {
   name: string
   emoji: string

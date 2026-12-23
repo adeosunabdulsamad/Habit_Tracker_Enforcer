@@ -29,13 +29,23 @@ export interface AppUser {
 
 export function errorMessage(error: unknown): string {
   if (error && typeof error === 'object') {
-    const candidate = error as { message?: string; code?: string }
+    const candidate = error as { message?: string; code?: string; name?: string }
     if (candidate.code === 'INVALID_EMAIL_OR_PASSWORD') return 'That email and password do not match.'
     if (candidate.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL')
       return 'An account already exists for that email. Sign in instead.'
     if (candidate.code === 'PASSWORD_TOO_SHORT') return 'That password is too short. Use at least 8 characters.'
     if (candidate.code === 'INVALID_EMAIL') return 'Enter a valid email address.'
-    if (candidate.message) return candidate.message
+    if (candidate.code === 'DATABASE_UNAVAILABLE')
+      return 'The service is temporarily unavailable. Please try again in a moment.'
+    if (candidate.code === 'over_request_rate_limit' || candidate.code === 'RATE_LIMITED')
+      return 'Too many attempts. Wait a minute and try again.'
+    if (candidate.name === 'AbortError') return 'The request timed out. Please try again.'
+    if (candidate.message) {
+      if (/failed to fetch|networkerror|network request failed|load failed|fetch failed/i.test(candidate.message)) {
+        return 'Could not reach the server. Check your connection and try again.'
+      }
+      return candidate.message
+    }
   }
   return 'Something went wrong. Please try again.'
 }

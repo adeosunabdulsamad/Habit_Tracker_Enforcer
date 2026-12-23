@@ -14,48 +14,61 @@ export function Heatmap({
 }) {
   const today = todayKey()
   const cells = buildHeatmap(habits, checkins, strikes, today, 12)
+  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, index) =>
+    cells.slice(index * 7, index * 7 + 7),
+  )
 
   return (
-    <div>
-      <div className="flex gap-1 overflow-hidden">
-        <div className="grid grid-flow-col grid-rows-7 gap-1">
-          {cells.map((cell) => {
-            const complete = cell.scheduled > 0 && cell.done === cell.scheduled
-            const partial = cell.done > 0 && !complete
-            const pendingToday =
-              cell.date === today && cell.done === 0 && cell.skipped === 0 && cell.scheduled > 0
-            return (
-              <div
-                key={cell.date}
-                title={`${formatShort(cell.date)} — ${cell.done}/${cell.scheduled} done`}
-                aria-label={`${formatShort(cell.date)}: ${cell.done} of ${cell.scheduled} done`}
-                className={cn(
-                  'size-3 rounded-[3px] transition hover:ring-1 hover:ring-bone/60',
-                  cell.scheduled === 0 && 'bg-slate',
-                  complete && 'bg-lime',
-                  partial && 'bg-lime/45',
-                  !complete && !partial && cell.scheduled > 0 && !pendingToday && 'bg-rose/55',
-                  pendingToday && 'bg-line',
-                )}
-              />
-            )
-          })}
-        </div>
+    <figure className="heatmap-figure">
+      <div className="heatmap-heading">
+        <span>12 weeks ago</span>
+        <span>Today</span>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[2px] bg-lime" /> kept
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[2px] bg-lime/45" /> partial
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[2px] bg-rose/55" /> breach
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[2px] bg-slate" /> rest
-        </span>
+      <div className="heatmap-grid" role="grid" aria-label="Daily commitment results for the past 12 weeks">
+        {weeks.map((week, weekIndex) => (
+          <div
+            className="heatmap-week"
+            role="row"
+            aria-label={`7-day period ${weekIndex + 1}`}
+            key={week[0]?.date ?? weekIndex}
+          >
+            {week.map((cell) => {
+              const status =
+                cell.scheduled === 0
+                  ? 'rest'
+                  : cell.missed > 0
+                    ? 'breach'
+                    : cell.done === cell.scheduled
+                      ? 'kept'
+                      : cell.done > 0
+                        ? 'partial'
+                        : cell.skipped > 0
+                          ? 'skipped'
+                          : 'pending'
+              const detail =
+                `${formatShort(cell.date)}: ${cell.done} of ${cell.scheduled} done, ` +
+                `${cell.skipped} skipped, ${cell.missed} missed`
+              return (
+                <div
+                  key={cell.date}
+                  role="gridcell"
+                  tabIndex={0}
+                  title={`${detail} · ${status}`}
+                  aria-label={`${detail}. ${status}.`}
+                  className={cn('heatmap-cell', `heatmap-cell--${status}`)}
+                />
+              )
+            })}
+          </div>
+        ))}
       </div>
-    </div>
+      <figcaption className="heatmap-legend">
+        <span><i className="heatmap-key heatmap-key--kept" /> Kept</span>
+        <span><i className="heatmap-key heatmap-key--partial" /> Partial</span>
+        <span><i className="heatmap-key heatmap-key--skipped" /> Skipped</span>
+        <span><i className="heatmap-key heatmap-key--breach" /> Breach</span>
+        <span><i className="heatmap-key heatmap-key--rest" /> Rest day</span>
+      </figcaption>
+    </figure>
   )
 }

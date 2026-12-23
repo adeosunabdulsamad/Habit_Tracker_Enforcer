@@ -2,7 +2,8 @@
 
 **Category:** #daily-life-enhancement
 
-**Live app:** _add after deploy_ · **Repository:** _add after pushing_ · **Demo video:** _add after recording_
+**Live app:** https://preview-nhyo--habit-enforcer.amplify.app · **Repository:**
+https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer · **Demo video:** _add after recording_
 
 ## The problem: habit trackers are too polite
 
@@ -31,13 +32,26 @@ Integrity is always derived from the record: +10 per fulfilled day, half the sta
 and the full stake per breach. Serving a penance closes a breach but does not refund the points. The
 score can be audited rather than trusted.
 
+Commitments can also be mirrored to **Google Calendar** through an optional Google Identity Services
+connection. The app requests only the `calendar.events` scope and creates a recurring event at
+09:00–09:30 local time with a 10-minute reminder. The access token is held only in memory — never in
+web storage or the database — and a failed Google call never blocks the habit save; the app keeps the
+local change and offers a Retry action. The integration is idempotent: one `calendar_links` row per
+habit and a stable Google event ID prevent duplicates, while archiving or deleting a habit removes
+its event. Disconnecting revokes the token and either leaves existing events in place or removes all
+events, depending on the user's choice.
+
 ## How it is built
 
 The frontend is Vite + React 19 + TypeScript with Tailwind CSS v4, deployed on AWS Amplify Gen 3 with
-a SPA fallback. The backend is an Amplify-managed Postgres database with email/password sign-in. Four
-tables hold the product: `profiles`, `habits`, `checkins`, and `strikes`. Every table has row-level
-security with owner-only policies, and check-in and strike inserts also verify that the referenced
-habit belongs to the caller.
+a SPA fallback. The redesign uses a warm paper canvas, a single forest-green accent, DM Sans for
+interface copy, IBM Plex Mono for dates and scores, and a restrained danger color for breaches. The
+full design system and current screenshots are in `docs/DESIGN.md`.
+
+The backend is an Amplify-managed Postgres database with email/password sign-in. Five tables hold the
+product: `profiles`, `habits`, `checkins`, `strikes`, and `calendar_links`. Every table has row-level
+security with owner-only policies, and check-in, strike, and calendar-link inserts also verify that
+the referenced habit belongs to the caller.
 
 The enforcement engine is a set of pure TypeScript functions, unit-tested with Vitest. It computes
 streaks, keep rates, heatmaps, integrity, and lockdown state from the rows. There is no cron job and
@@ -77,13 +91,14 @@ easier.
 
 Next time I would add an accountability partner earlier. The current app is a strict witness of your
 own behavior; a second person who can see the ledger and assign penances would make the social
-pressure stronger. I would also add timezone-aware reminders, which need a scheduled job outside the
-backend and were deliberately out of scope for this build.
+pressure stronger. I would also add push reminders beyond Google Calendar, which need a notification
+service outside the backend and were deliberately out of scope for this build.
 
 ## What it costs to run
 
 The app is designed for the Amplify free tier. Static hosting, the managed Postgres backend, and
-email/password auth all fit inside the free allowances, and the backend pauses when unused. There are
-no paid integrations, no external APIs, and no background workers. For a demo-scale deployment the
-expected monthly cost is **$0**; if usage exceeds the free allowance, the backend pauses rather than
-billing overage.
+email/password auth all fit inside the free allowances, and the backend pauses when unused. The only
+external API is the optional Google Calendar integration, which uses the user's own OAuth grant and
+normal Google API quotas. There are no paid integrations and no background workers. For a demo-scale
+deployment the expected monthly cost is **$0**; if usage exceeds the free allowance, the backend
+pauses rather than billing overage.

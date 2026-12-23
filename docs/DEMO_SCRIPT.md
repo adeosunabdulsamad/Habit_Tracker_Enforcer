@@ -43,10 +43,10 @@ so the score is auditable."
 
 ## 1:50–2:15 — Sign a new commitment
 
-**Action:** go to **Commitments → New commitment**. Name it "No phone before 9am", pick an emoji and
-accent, choose Weekdays, set the stake to 20, sign it. Show it on the dashboard.
+**Action:** go to **Commitments → New commitment**. Name it "No phone before 9am", pick an icon,
+choose Weekdays, set the stake to 20, sign it. Show it on the dashboard.
 
-**Voiceover:** "New commitments take seconds: name, mark, schedule, stake. The terms are yours. The
+**Voiceover:** "New commitments take seconds: name, icon, schedule, stake. The terms are yours. The
 enforcement is not negotiable."
 
 ## 2:15–2:35 — The ledger
@@ -64,7 +64,8 @@ entry stays visible."
 **Voiceover:** "Under the hood: React and TypeScript on AWS Amplify Gen 3, with an Amplify-managed
 Postgres backend and email/password sign-in. Every table is protected by owner-only row-level
 security. The enforcement engine is pure TypeScript with unit tests, and the app reconciles missed
-days on load — no cron job, no background worker."
+days on load — no cron job, no background worker. Commitments can also mirror to Google Calendar,
+with the access token held only in memory."
 
 ## 2:55–3:00 — Close
 

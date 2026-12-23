@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
-import { EMOJI_PRESETS, HABIT_COLORS } from '../lib/colors'
+import { EMOJI_PRESETS } from '../lib/colors'
 import { ALL_DAYS, WEEKDAYS, WEEKDAYS_ONLY, scheduleLabel } from '../lib/dates'
 import { errorMessage } from '../lib/backend'
-import { cn, btnGhost, btnPrimary, inputClass, labelClass } from '../lib/ui'
-import type { Habit, HabitColor, NewHabit } from '../lib/types'
+import type { Habit, NewHabit } from '../lib/types'
 import { Modal } from './Modal'
+import { HabitMark, habitMarkName } from './Marks'
+import { Button, Input } from './Primitives'
 
 type Preset = 'every' | 'weekdays' | 'weekends' | 'custom'
 
@@ -36,7 +37,6 @@ interface HabitFormProps {
 export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) {
   const [name, setName] = useState('')
   const [emoji, setEmoji] = useState(EMOJI_PRESETS[0])
-  const [color, setColor] = useState<HabitColor>('lime')
   const [days, setDays] = useState<number[]>(ALL_DAYS)
   const [customMode, setCustomMode] = useState(false)
   const [stake, setStake] = useState(10)
@@ -47,7 +47,6 @@ export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) 
     if (!open) return
     setName(initial?.name ?? '')
     setEmoji(initial?.emoji ?? EMOJI_PRESETS[0])
-    setColor(initial?.color ?? 'lime')
     setDays(initial?.days ?? ALL_DAYS)
     setCustomMode(presetOf(initial?.days ?? ALL_DAYS) === 'custom')
     setStake(initial?.stake ?? 10)
@@ -76,7 +75,7 @@ export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) 
     }
     setBusy(true)
     try {
-      await onSubmit({ name: name.trim(), emoji, color, days, stake })
+      await onSubmit({ name: name.trim(), emoji, color: initial?.color ?? 'lime', days, stake })
       onClose()
     } catch (caught) {
       setError(errorMessage(caught))
@@ -93,14 +92,12 @@ export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) 
       title={initial ? 'Change the terms.' : 'Sign a new contract.'}
       wide
     >
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <label className={labelClass} htmlFor="habit-name">
-            Commitment
-          </label>
-          <input
+      <form onSubmit={handleSubmit} className="habit-form">
+        <div className="field-group">
+          <label className="field-label" htmlFor="habit-name">Commitment</label>
+          <Input
             id="habit-name"
-            className={cn(inputClass, 'mt-2')}
+            className="field-control"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="e.g. 90 minutes of deep work"
@@ -109,85 +106,52 @@ export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) 
           />
         </div>
 
-        <div>
-          <p className={labelClass}>Mark</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+        <fieldset className="habit-choice-group">
+          <legend className="field-label">Icon</legend>
+          <div className="habit-icon-options">
             {EMOJI_PRESETS.map((entry) => (
-              <button
+              <Button
                 key={entry}
                 type="button"
+                variant={emoji === entry ? 'primary' : 'secondary'}
                 onClick={() => setEmoji(entry)}
-                aria-label={`Use ${entry}`}
+                aria-label={`Choose ${habitMarkName(entry)} icon`}
                 aria-pressed={emoji === entry}
-                className={cn(
-                  'grid size-10 place-items-center rounded-xl border text-xl transition',
-                  emoji === entry
-                    ? 'border-lime bg-lime/10'
-                    : 'border-line bg-ink hover:border-bone/40',
-                )}
+                className="ui-button--icon habit-icon-option"
               >
-                {entry}
-              </button>
+                <HabitMark value={entry} className="habit-icon-mark" />
+              </Button>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div>
-            <p className={labelClass}>Accent</p>
-            <div className="mt-2 flex gap-2">
-              {(Object.keys(HABIT_COLORS) as HabitColor[]).map((entry) => (
-                <button
-                  key={entry}
-                  type="button"
-                  onClick={() => setColor(entry)}
-                  aria-label={HABIT_COLORS[entry].label}
-                  aria-pressed={color === entry}
-                  className={cn(
-                    'size-8 rounded-full border-2 transition',
-                    HABIT_COLORS[entry].dot,
-                    color === entry ? 'border-bone' : 'border-transparent opacity-60 hover:opacity-100',
-                  )}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className={labelClass}>Stake per missed day</p>
-            <div className="mt-2 flex gap-1.5">
+        <fieldset className="habit-choice-group">
+          <legend className="field-label">Stake per missed day</legend>
+          <div className="habit-stake-options">
               {STAKES.map((entry) => (
-                <button
+                <Button
                   key={entry}
                   type="button"
+                  variant={stake === entry ? 'primary' : 'secondary'}
                   onClick={() => setStake(entry)}
                   aria-pressed={stake === entry}
-                  className={cn(
-                    'flex-1 rounded-xl border px-2 py-2 font-mono text-xs transition',
-                    stake === entry
-                      ? 'border-lime bg-lime/10 text-lime'
-                      : 'border-line bg-ink text-muted hover:border-bone/40',
-                  )}
+                  className="habit-stake-option"
                 >
                   {entry}
-                </button>
+                </Button>
               ))}
-            </div>
           </div>
-        </div>
+        </fieldset>
 
-        <div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className={labelClass}>Schedule</p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-              {scheduleLabel(days)}
-            </p>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+        <fieldset className="habit-choice-group">
+          <legend className="field-label">Schedule</legend>
+          <p className="schedule-summary">{scheduleLabel(days)}</p>
+          <div className="habit-schedule-options">
             {PRESETS.map((entry) => (
-              <button
+              <Button
                 key={entry.key}
                 type="button"
+                variant={preset === entry.key ? 'primary' : 'secondary'}
                 onClick={() => {
                   if (entry.key === 'custom') {
                     setCustomMode(true)
@@ -198,61 +162,48 @@ export function HabitForm({ open, onClose, initial, onSubmit }: HabitFormProps) 
                   }
                 }}
                 aria-pressed={preset === entry.key}
-                className={cn(
-                  'rounded-full border px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.12em] transition',
-                  preset === entry.key
-                    ? 'border-lime bg-lime/10 text-lime'
-                    : 'border-line text-muted hover:border-bone/40 hover:text-bone',
-                )}
+                className="schedule-preset"
               >
                 {entry.label}
-              </button>
+              </Button>
             ))}
           </div>
 
           {preset === 'custom' ? (
-            <div className="mt-3 flex gap-1.5">
+            <div className="habit-weekday-options">
               {WEEKDAYS.map((day) => (
-                <button
+                <Button
                   key={day.value}
                   type="button"
+                  variant={days.includes(day.value) ? 'primary' : 'secondary'}
                   onClick={() => toggleDay(day.value)}
                   aria-pressed={days.includes(day.value)}
                   aria-label={day.label}
-                  className={cn(
-                    'grid size-10 flex-1 place-items-center rounded-xl border font-mono text-xs transition',
-                    days.includes(day.value)
-                      ? 'border-lime bg-lime/10 text-lime'
-                      : 'border-line text-muted hover:border-bone/40',
-                  )}
+                  className="habit-weekday-option"
                 >
                   {day.short}
-                </button>
+                </Button>
               ))}
             </div>
           ) : null}
-        </div>
+        </fieldset>
 
-        {error ? (
-          <p className="rounded-xl border border-rose/30 bg-rose/10 px-4 py-3 text-sm text-rose">
-            {error}
-          </p>
-        ) : null}
+        {error ? <p role="alert" className="inline-error">{error}</p> : null}
 
-        <div className="flex items-center justify-between gap-4 border-t border-line pt-5">
-          <p className="max-w-[22rem] text-xs leading-relaxed text-muted">
+        <div className="habit-form-footer">
+          <p>
             Every missed scheduled day becomes a breach and costs{' '}
-            <span className="text-bone">{stake} integrity</span>. Breaches can only be cleared with a
+            <strong>{stake} integrity</strong>. Breaches can only be cleared with a
             penance or a late log.
           </p>
-          <div className="flex shrink-0 items-center gap-3">
-            <button type="button" onClick={onClose} className={btnGhost}>
+          <div className="form-actions">
+            <Button variant="ghost" type="button" onClick={onClose}>
               Cancel
-            </button>
-            <button type="submit" className={btnPrimary} disabled={busy}>
+            </Button>
+            <Button variant="primary" type="submit" disabled={busy}>
               <Check size={15} />
               {busy ? 'Saving…' : initial ? 'Save terms' : 'Sign it'}
-            </button>
+            </Button>
           </div>
         </div>
       </form>

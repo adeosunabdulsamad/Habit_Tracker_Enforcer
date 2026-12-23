@@ -4,11 +4,13 @@ import { ArrowUpRight, Flame, Plus, ShieldAlert, Target } from 'lucide-react'
 import { HabitCard } from '../components/HabitCard'
 import { HabitForm } from '../components/HabitForm'
 import { Heatmap } from '../components/Heatmap'
+import { IntegrityChart } from '../components/IntegrityChart'
 import { Modal } from '../components/Modal'
+import { Button, Card, EmptyState, TextArea, Badge } from '../components/Primitives'
+import { HabitMark } from '../components/Marks'
 import { ALL_DAYS, WEEKDAYS_ONLY, formatLong, formatShort, todayKey } from '../lib/dates'
 import { computeIntegrity, habitStats, isScheduled, lockdownState } from '../lib/enforcement'
 import { errorMessage } from '../lib/backend'
-import { cn, btnGhost, btnPrimary, cardClass, inputClass, labelClass } from '../lib/ui'
 import { useApp } from '../state/AppData'
 import type { Habit, NewHabit } from '../lib/types'
 
@@ -41,7 +43,9 @@ export function DashboardPage() {
   const activeHabits = habits.filter((habit) => !habit.archived_at)
   const todayHabits = activeHabits.filter((habit) => isScheduled(habit, today))
   const checkinByHabit = new Map(
-    checkins.filter((checkin) => checkin.checkin_date === today).map((checkin) => [checkin.habit_id, checkin]),
+    checkins
+      .filter((checkin) => checkin.checkin_date === today)
+      .map((checkin) => [checkin.habit_id, checkin]),
   )
   const doneToday = todayHabits.filter((habit) => checkinByHabit.get(habit.id)?.status === 'done').length
   const totalToday = todayHabits.length
@@ -55,7 +59,7 @@ export function DashboardPage() {
   const bestStreak = stats.reduce((best, entry) => Math.max(best, entry.currentStreak), 0)
   const scheduled30 = stats.reduce((sum, entry) => sum + entry.scheduledLast30, 0)
   const done30 = stats.reduce((sum, entry) => sum + entry.doneLast30, 0)
-  const rate = scheduled30 === 0 ? 0 : Math.round((done30 / scheduled30) * 100)
+  const rate = scheduled30 === 0 ? null : Math.round((done30 / scheduled30) * 100)
   const unresolved = strikes.filter((strike) => !strike.resolved)
   const level = profile?.enforcement_level ?? 'strict'
   const lockdown = lockdownState(level, strikes)
@@ -95,78 +99,80 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="page dashboard-page">
+      <header className="page-header">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-            {formatLong(today)}
-          </p>
-          <h1 className="mt-2 font-display text-[clamp(2.8rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-bone">
-            Today's <span className="italic text-lime">contract.</span>
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
+          <p className="page-kicker">{formatLong(today)}</p>
+          <h1 className="page-title">Today’s plan</h1>
+          <p className="page-description">
             {totalToday === 0
-              ? 'Nothing is scheduled today. Rest is part of the contract — but the ledger remembers.'
-              : `${doneToday} of ${totalToday} fulfilled. ${totalToday - doneToday} still owed before midnight.`}
+              ? 'No commitments are scheduled today.'
+              : `${doneToday} of ${totalToday} commitments complete. Keep the rest in view.`}
           </p>
         </div>
-        <button type="button" onClick={() => setFormOpen(true)} className={btnPrimary}>
-          <Plus size={15} /> New commitment
-        </button>
+        <Button variant="primary" type="button" onClick={() => setFormOpen(true)}>
+          <Plus size={17} aria-hidden="true" /> New commitment
+        </Button>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        <div className={cn(cardClass, 'p-5')}>
-          <div className="flex items-center justify-between">
-            <p className={labelClass}>Integrity</p>
-            <Target size={14} className="text-lime" />
-          </div>
-          <p className="mt-2 font-display text-5xl leading-none text-bone">{integrity}</p>
-          <p className="mt-2 text-[11px] text-muted">Check-ins earned minus skips and forfeits.</p>
-        </div>
-        <div className={cn(cardClass, 'p-5')}>
-          <div className="flex items-center justify-between">
-            <p className={labelClass}>Best active streak</p>
-            <Flame size={14} className="text-amber" />
-          </div>
-          <p className="mt-2 font-display text-5xl leading-none text-bone">
-            {bestStreak}
-            <span className="ml-1 font-sans text-sm text-muted">days</span>
-          </p>
-          <p className="mt-2 text-[11px] text-muted">Consecutive scheduled days kept.</p>
-        </div>
-        <div className={cn(cardClass, 'p-5')}>
-          <div className="flex items-center justify-between">
-            <p className={labelClass}>30-day keep rate</p>
-            <ShieldAlert size={14} className={rate >= 80 ? 'text-lime' : 'text-amber'} />
-          </div>
-          <p className="mt-2 font-display text-5xl leading-none text-bone">
-            {rate}
-            <span className="ml-1 font-sans text-sm text-muted">%</span>
-          </p>
-          <p className="mt-2 text-[11px] text-muted">
-            {done30} of {scheduled30} scheduled days kept.
-          </p>
+      <section className="dashboard-summary" aria-label="Integrity and recent performance">
+        <Card className="integrity-panel">
+          <IntegrityChart
+            score={integrity}
+            habits={habits}
+            checkins={checkins}
+            strikes={strikes}
+          />
+        </Card>
+        <div className="dashboard-stat-stack">
+          <Card className="dashboard-stat">
+            <div className="dashboard-stat-heading">
+              <span className="stat-icon"><Flame size={17} aria-hidden="true" /></span>
+              <p className="metric-label">Best active streak</p>
+            </div>
+            <p className="dashboard-stat-value">{bestStreak}<span>days</span></p>
+            <p className="dashboard-stat-note">Consecutive scheduled days kept</p>
+          </Card>
+          <Card className="dashboard-stat">
+            <div className="dashboard-stat-heading">
+              <span className="stat-icon"><Target size={17} aria-hidden="true" /></span>
+              <p className="metric-label">30-day keep rate</p>
+            </div>
+            <p className="dashboard-stat-value">{rate === null ? '—' : `${rate}%`}</p>
+            <p className="dashboard-stat-note">
+              {scheduled30 === 0 ? 'No scheduled days in this period' : `${done30} of ${scheduled30} days kept`}
+            </p>
+          </Card>
         </div>
       </section>
 
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-8">
-          <section>
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="font-display text-3xl leading-none text-bone">Due today</h2>
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                {doneToday}/{totalToday} · {percent}%
-              </span>
+      <div className="dashboard-layout">
+        <section className="dashboard-due" aria-labelledby="due-title">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">Your commitments</p>
+              <h2 id="due-title" className="section-title">Due today</h2>
             </div>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-lime transition-all duration-500"
-                style={{ width: `${percent}%` }}
-              />
-            </div>
+            <Badge variant={doneToday === totalToday && totalToday > 0 ? 'positive' : 'neutral'}>
+              {doneToday} / {totalToday} complete
+            </Badge>
+          </div>
 
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
+          {totalToday > 0 ? (
+            <div
+              className="day-progress"
+              role="progressbar"
+              aria-label="Today's commitments completed"
+              aria-valuemin={0}
+              aria-valuemax={totalToday}
+              aria-valuenow={doneToday}
+            >
+              <span style={{ width: `${percent}%` }} />
+            </div>
+          ) : null}
+
+          {todayHabits.length > 0 ? (
+            <div className="habit-card-list">
               {todayHabits.map((habit) => (
                 <HabitCard
                   key={habit.id}
@@ -179,141 +185,114 @@ export function DashboardPage() {
                 />
               ))}
             </div>
-
-            {activeHabits.length === 0 ? (
-              <div className={cn(cardClass, 'mt-5 p-6 sm:p-8')}>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime">
-                  Empty contract
-                </p>
-                <h3 className="mt-2 font-display text-4xl leading-none text-bone">
-                  Start with one promise.
-                </h3>
-                <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
-                  Pick a starter commitment or write your own. The Enforcer will handle the rest —
-                  including the uncomfortable part.
-                </p>
-                <div className="mt-5 flex flex-wrap gap-2">
+          ) : activeHabits.length === 0 ? (
+            <Card className="empty-panel">
+              <EmptyState
+                icon={Target}
+                title="Start with one commitment"
+                description="Choose a simple habit you can keep. Set its schedule and stake, then make it part of your record."
+              >
+                <div className="quick-starts">
                   {QUICK_START.map((entry) => (
-                    <button
+                    <Button
                       key={entry.name}
+                      variant="secondary"
                       type="button"
                       onClick={() => quickAdd(entry)}
                       disabled={quickBusy !== null}
-                      className={cn(
-                        'flex items-center gap-2 rounded-full border border-line px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-bone transition hover:border-lime/60 hover:bg-lime/5 disabled:opacity-50',
-                      )}
                     >
-                      <span className="text-base">{entry.emoji}</span>
+                      <HabitMark value={entry.emoji} className="quick-start-icon" />
                       {quickBusy === entry.name ? 'Adding…' : entry.name}
-                    </button>
+                    </Button>
                   ))}
-                  <button type="button" onClick={() => setFormOpen(true)} className={btnGhost}>
-                    Custom →
-                  </button>
+                  <Button variant="ghost" type="button" onClick={() => setFormOpen(true)}>
+                    Create a custom commitment
+                  </Button>
                 </div>
-                {quickError ? <p className="mt-3 text-xs text-rose">{quickError}</p> : null}
+                {quickError ? <p role="alert" className="inline-error">{quickError}</p> : null}
+              </EmptyState>
+            </Card>
+          ) : (
+            <Card className="empty-panel">
+              <EmptyState
+                icon={Target}
+                title="Nothing due today"
+                description="Your schedule is clear. Use the time to prepare for the next commitment."
+              />
+            </Card>
+          )}
+        </section>
+
+        <aside className="dashboard-aside">
+          <Card as="section" className="dashboard-surface">
+            <div className="section-heading section-heading-compact">
+              <div>
+                <p className="section-kicker">Consistency</p>
+                <h2 className="section-title">The record</h2>
               </div>
-            ) : null}
+              <span className="section-meta">12 weeks</span>
+            </div>
+            <Heatmap habits={habits} checkins={checkins} strikes={strikes} />
+          </Card>
 
-            {activeHabits.length > 0 && todayHabits.length === 0 ? (
-              <div className={cn(cardClass, 'mt-5 p-6')}>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime">Rest day</p>
-                <h3 className="mt-2 font-display text-3xl leading-none text-bone">
-                  Nothing due today.
-                </h3>
-                <p className="mt-2 text-sm text-muted">
-                  No commitments are scheduled. Enjoy it — the Enforcer is off duty until tomorrow.
-                </p>
+          <Card as="section" className="dashboard-surface">
+            <div className="section-heading section-heading-compact">
+              <div>
+                <p className="section-kicker">Recent history</p>
+                <h2 className="section-title">Breaches</h2>
               </div>
-            ) : null}
-          </section>
-
-        </div>
-
-        <aside className="space-y-5">
-          <section className={cn(cardClass, 'p-5')}>
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl leading-none text-bone">The record</h2>
-              <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-                12 weeks
-              </span>
-            </div>
-            <div className="mt-4">
-              <Heatmap habits={habits} checkins={checkins} strikes={strikes} />
-            </div>
-          </section>
-
-          <section className={cn(cardClass, 'p-5')}>
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl leading-none text-bone">Breach ledger</h2>
-              <span
-                className={cn(
-                  'font-mono text-[9px] uppercase tracking-[0.14em]',
-                  unresolved.length > 0 ? 'text-rose' : 'text-lime',
-                )}
-              >
-                {unresolved.length > 0 ? `${unresolved.length} open` : 'clean'}
-              </span>
+              <Badge variant={unresolved.length > 0 ? 'danger' : 'positive'}>
+                {unresolved.length > 0 ? `${unresolved.length} open` : 'Clear'}
+              </Badge>
             </div>
             {recentStrikes.length === 0 ? (
-              <p className="mt-3 text-sm leading-relaxed text-muted">
-                No breaches. A clean record is a fragile thing.
-              </p>
+              <EmptyState
+                icon={ShieldAlert}
+                title="No breaches recorded"
+                description="Your record is clear."
+                className="dashboard-empty-compact"
+              />
             ) : (
-              <ul className="mt-3 divide-y divide-line">
+              <ul className="recent-breach-list">
                 {recentStrikes.map((strike) => {
                   const habit = habits.find((entry) => entry.id === strike.habit_id)
                   return (
-                    <li key={strike.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="text-base">{habit?.emoji ?? '◆'}</span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-xs text-bone">
-                            {habit?.name ?? 'Commitment'}
-                          </span>
-                          <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
-                            {formatShort(strike.missed_date)} · −{strike.stake}
-                          </span>
-                        </span>
+                    <li key={strike.id} className="recent-breach-row">
+                      <HabitMark value={habit?.emoji ?? ''} className="recent-breach-icon" />
+                      <span className="recent-breach-copy">
+                        <strong>{habit?.name ?? 'Commitment'}</strong>
+                        <span>{formatShort(strike.missed_date)} · −{strike.stake} points</span>
                       </span>
-                      <span
-                        className={cn(
-                          'shrink-0 font-mono text-[9px] uppercase tracking-[0.1em]',
-                          strike.resolved ? 'text-muted' : 'text-rose',
-                        )}
-                      >
-                        {strike.resolved ? 'closed' : 'open'}
+                      <span className={strike.resolved ? 'record-state' : 'record-state record-state-open'}>
+                        {strike.resolved ? 'Closed' : 'Open'}
                       </span>
                     </li>
                   )
                 })}
               </ul>
             )}
-            <Link
-              to="/ledger"
-              className="mt-3 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-lime hover:text-bone"
-            >
-              Open the ledger <ArrowUpRight size={12} />
+            <Link to="/ledger" className="text-link">
+              View full record <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
-          </section>
+          </Card>
 
-          <section className={cn(cardClass, 'p-5')}>
-            <p className={labelClass}>Enforcement</p>
-            <p className="mt-2 font-display text-3xl leading-none capitalize text-bone">{level}</p>
-            <p className="mt-2 text-xs leading-relaxed text-muted">
-              {lockdown.tolerance === 1
-                ? 'One unresolved breach is forgiven. The second locks the desk.'
-                : lockdown.tolerance === 0
-                  ? 'The first unresolved breach locks the desk. No passes.'
-                  : 'Two unresolved breaches are forgiven. The third locks the desk.'}
-            </p>
-            <Link
-              to="/settings"
-              className="mt-3 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted hover:text-bone"
-            >
-              Change the terms <ArrowUpRight size={12} />
-            </Link>
-          </section>
+          <Card as="section" className="enforcement-note">
+            <div className="enforcement-note-icon"><ShieldAlert size={18} aria-hidden="true" /></div>
+            <div>
+              <p className="section-kicker">Your contract</p>
+              <h2 className="enforcement-level">{level}</h2>
+              <p className="enforcement-copy">
+                {lockdown.tolerance === 1
+                  ? 'One unresolved breach is allowed. A second pauses access.'
+                  : lockdown.tolerance === 0
+                    ? 'A single unresolved breach pauses access.'
+                    : 'Two unresolved breaches are allowed. A third pauses access.'}
+              </p>
+              <Link to="/settings" className="text-link">
+                Review enforcement <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </Card>
         </aside>
       </div>
 
@@ -323,40 +302,34 @@ export function DashboardPage() {
         open={skipTarget !== null}
         onClose={() => setSkipTarget(null)}
         eyebrow="Planned skip"
-        title="Name the reason."
+        title="Record the reason"
       >
-        <form onSubmit={submitSkip} className="space-y-5">
-          <p className="text-sm leading-relaxed text-muted">
-            Skipping <span className="text-bone">{skipTarget?.name}</span> breaks the streak and costs
-            half the stake. It is not a breach — but it stays on the record.
+        <form onSubmit={submitSkip} className="form-stack">
+          <p className="dialog-copy">
+            Skipping <strong>{skipTarget?.name}</strong> breaks the streak and costs half the stake.
+            It is not a breach, but it stays on the record.
           </p>
           <div>
-            <label htmlFor="skip-note" className={labelClass}>
-              Reason
-            </label>
-            <textarea
+            <label htmlFor="skip-note" className="field-label">Reason</label>
+            <TextArea
               id="skip-note"
-              className={cn(inputClass, 'mt-2 resize-none')}
+              className="field-control"
               rows={3}
               maxLength={500}
               value={skipNote}
               onChange={(event) => setSkipNote(event.target.value)}
-              placeholder="Travel day, injury, a deliberate rest…"
+              placeholder="Travel day, injury, or deliberate rest"
               autoFocus
             />
           </div>
-          {skipError ? (
-            <p className="rounded-xl border border-rose/30 bg-rose/10 px-4 py-3 text-sm text-rose">
-              {skipError}
-            </p>
-          ) : null}
-          <div className="flex items-center justify-end gap-3">
-            <button type="button" onClick={() => setSkipTarget(null)} className={btnGhost}>
+          {skipError ? <p role="alert" className="inline-error">{skipError}</p> : null}
+          <div className="form-actions">
+            <Button variant="ghost" type="button" onClick={() => setSkipTarget(null)}>
               Cancel
-            </button>
-            <button type="submit" className={btnPrimary} disabled={skipBusy}>
-              {skipBusy ? 'Recording…' : 'Skip with reason'}
-            </button>
+            </Button>
+            <Button variant="primary" type="submit" disabled={skipBusy}>
+              {skipBusy ? 'Recording…' : 'Confirm planned skip'}
+            </Button>
           </div>
         </form>
       </Modal>

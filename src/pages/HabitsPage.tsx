@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Archive, Flame, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { HabitForm } from '../components/HabitForm'
 import { Modal } from '../components/Modal'
+import { Button, Card, EmptyState } from '../components/Primitives'
+import { HabitMark } from '../components/Marks'
 import { errorMessage } from '../lib/backend'
 import { scheduleLabel, todayKey } from '../lib/dates'
 import { habitStats } from '../lib/enforcement'
-import { HABIT_COLORS } from '../lib/colors'
-import { cn, btnGhost, btnPrimary, cardClass, labelClass } from '../lib/ui'
+import { cn } from '../lib/ui'
 import { useApp } from '../state/AppData'
 import type { Habit, NewHabit } from '../lib/types'
 
@@ -27,56 +28,47 @@ function HabitRow({
   onDelete: () => void
   archived: boolean
 }) {
-  const colors = HABIT_COLORS[habit.color]
   return (
-    <article
-      className={cn(
-        cardClass,
-        'flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5',
-        archived && 'opacity-60',
-      )}
-    >
-      <div className="flex min-w-0 items-center gap-4">
-        <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl text-2xl', colors.tile)}>
-          {habit.emoji}
-        </span>
-        <div className="min-w-0">
-          <h3 className="truncate font-display text-2xl leading-tight text-bone">{habit.name}</h3>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-            {scheduleLabel(habit.days)} · stake {habit.stake} ·{' '}
-            <span className="inline-flex items-center gap-1">
-              <Flame size={10} className={streak > 0 ? 'text-amber' : 'text-muted'} />
-              {streak} day streak
+    <Card as="article" className={cn('commitment-row', archived && 'commitment-row-archived')}>
+      <div className="commitment-row-main">
+        <HabitMark value={habit.emoji} className="commitment-mark" />
+        <div className="commitment-copy">
+          <h3 className="commitment-name">{habit.name}</h3>
+          <p className="commitment-meta">
+            <span>{scheduleLabel(habit.days)}</span>
+            <span>{habit.stake} points at stake</span>
+            <span className="commitment-streak">
+              <Flame size={14} aria-hidden="true" /> {streak} day streak
             </span>
           </p>
         </div>
       </div>
-
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="commitment-actions">
         {archived ? (
-          <button type="button" onClick={onArchive} disabled={busy} className={btnGhost}>
-            <RotateCcw size={13} /> Restore
-          </button>
+          <Button variant="secondary" type="button" onClick={onArchive} disabled={busy}>
+            <RotateCcw size={15} aria-hidden="true" /> Restore
+          </Button>
         ) : (
           <>
-            <button type="button" onClick={onEdit} disabled={busy} className={btnGhost}>
-              <Pencil size={13} /> Edit
-            </button>
-            <button type="button" onClick={onArchive} disabled={busy} className={btnGhost}>
-              <Archive size={13} /> Archive
-            </button>
+            <Button variant="secondary" type="button" onClick={onEdit} disabled={busy}>
+              <Pencil size={15} aria-hidden="true" /> Edit
+            </Button>
+            <Button variant="ghost" type="button" onClick={onArchive} disabled={busy}>
+              <Archive size={15} aria-hidden="true" /> Archive
+            </Button>
           </>
         )}
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={onDelete}
           disabled={busy}
-          className={cn(btnGhost, 'text-rose/70 hover:text-rose')}
+          className="commitment-delete"
         >
-          <Trash2 size={13} /> Delete
-        </button>
+          <Trash2 size={15} aria-hidden="true" /> Delete
+        </Button>
       </div>
-    </article>
+    </Card>
   )
 }
 
@@ -114,97 +106,99 @@ export function HabitsPage() {
     else await addHabit(input)
   }
 
+  const startNew = () => {
+    setEditing(null)
+    setFormOpen(true)
+  }
+
   return (
-    <div className="space-y-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="page commitments-page">
+      <header className="page-header">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">The terms</p>
-          <h1 className="mt-2 font-display text-[clamp(2.8rem,6vw,4.5rem)] leading-[0.95] tracking-tight text-bone">
-            Your <span className="italic text-lime">commitments.</span>
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
-            Each one has a schedule and a stake. Editing the terms does not erase the record.
+          <p className="page-kicker">The terms you set</p>
+          <h1 className="page-title">Commitments</h1>
+          <p className="page-description">
+            Keep the schedule and stake clear. Editing a commitment does not erase its history.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(null)
-            setFormOpen(true)
-          }}
-          className={btnPrimary}
-        >
-          <Plus size={15} /> New commitment
-        </button>
+        <Button variant="primary" type="button" onClick={startNew}>
+          <Plus size={17} aria-hidden="true" /> New commitment
+        </Button>
       </header>
 
-      <section className="grid grid-cols-3 gap-3">
-        <div className={cn(cardClass, 'p-4')}>
-          <p className={labelClass}>Active</p>
-          <p className="mt-1 font-display text-3xl text-bone">{active.length}</p>
-        </div>
-        <div className={cn(cardClass, 'p-4')}>
-          <p className={labelClass}>Stake on the table</p>
-          <p className="mt-1 font-display text-3xl text-bone">{totalStake}</p>
-        </div>
-        <div className={cn(cardClass, 'p-4')}>
-          <p className={labelClass}>Best streak</p>
-          <p className="mt-1 font-display text-3xl text-bone">{bestStreak}</p>
-        </div>
-      </section>
+      <Card className="commitment-summary">
+        <span><strong>{active.length}</strong> active</span>
+        <span><strong>{totalStake}</strong> points at stake</span>
+        <span><strong>{bestStreak}</strong> day best streak</span>
+      </Card>
 
-      {error ? (
-        <p className="rounded-xl border border-rose/30 bg-rose/10 px-4 py-3 text-sm text-rose">{error}</p>
-      ) : null}
+      {error ? <p role="alert" className="inline-error">{error}</p> : null}
 
-      <section className="space-y-3">
-        <h2 className="font-display text-2xl leading-none text-bone">In force</h2>
-        {active.length === 0 ? (
-          <div className={cn(cardClass, 'p-6')}>
-            <p className="text-sm leading-relaxed text-muted">
-              No active commitments. Sign one to give the Enforcer something to do.
-            </p>
-            <button type="button" onClick={() => setFormOpen(true)} className={cn(btnPrimary, 'mt-4')}>
-              <Plus size={15} /> Sign your first commitment
-            </button>
+      <section className="commitment-section" aria-labelledby="active-commitments">
+        <div className="section-heading">
+          <div>
+            <p className="section-kicker">Current plan</p>
+            <h2 id="active-commitments" className="section-title">In force <span>{active.length}</span></h2>
           </div>
+        </div>
+        {active.length === 0 ? (
+          <Card className="empty-panel">
+            <EmptyState
+              icon={Plus}
+              title="No active commitments"
+              description="Add one clear, achievable promise to begin building your record."
+            >
+              <Button variant="primary" type="button" onClick={startNew}>
+                <Plus size={16} aria-hidden="true" /> Add a commitment
+              </Button>
+            </EmptyState>
+          </Card>
         ) : (
-          active.map((habit) => (
-            <HabitRow
-              key={habit.id}
-              habit={habit}
-              streak={habitStats(habit, checkins, today).currentStreak}
-              busy={busyId === habit.id}
-              archived={false}
-              onEdit={() => {
-                setEditing(habit)
-                setFormOpen(true)
-              }}
-              onArchive={() => run(habit.id, () => archiveHabit(habit.id, true))}
-              onDelete={() => setDeleteTarget(habit)}
-            />
-          ))
+          <div className="commitment-list">
+            {active.map((habit) => (
+              <HabitRow
+                key={habit.id}
+                habit={habit}
+                streak={habitStats(habit, checkins, today).currentStreak}
+                busy={busyId === habit.id}
+                archived={false}
+                onEdit={() => {
+                  setEditing(habit)
+                  setFormOpen(true)
+                }}
+                onArchive={() => run(habit.id, () => archiveHabit(habit.id, true))}
+                onDelete={() => setDeleteTarget(habit)}
+              />
+            ))}
+          </div>
         )}
       </section>
 
       {archived.length > 0 ? (
-        <section className="space-y-3">
-          <h2 className="font-display text-2xl leading-none text-muted">Retired</h2>
-          {archived.map((habit) => (
-            <HabitRow
-              key={habit.id}
-              habit={habit}
-              streak={0}
-              busy={busyId === habit.id}
-              archived
-              onEdit={() => {
-                setEditing(habit)
-                setFormOpen(true)
-              }}
-              onArchive={() => run(habit.id, () => archiveHabit(habit.id, false))}
-              onDelete={() => setDeleteTarget(habit)}
-            />
-          ))}
+        <section className="commitment-section" aria-labelledby="retired-commitments">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">Past plan</p>
+              <h2 id="retired-commitments" className="section-title">Archived <span>{archived.length}</span></h2>
+            </div>
+          </div>
+          <div className="commitment-list">
+            {archived.map((habit) => (
+              <HabitRow
+                key={habit.id}
+                habit={habit}
+                streak={0}
+                busy={busyId === habit.id}
+                archived
+                onEdit={() => {
+                  setEditing(habit)
+                  setFormOpen(true)
+                }}
+                onArchive={() => run(habit.id, () => archiveHabit(habit.id, false))}
+                onDelete={() => setDeleteTarget(habit)}
+              />
+            ))}
+          </div>
         </section>
       ) : null}
 
@@ -221,20 +215,20 @@ export function HabitsPage() {
       <Modal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        eyebrow="Permanent"
-        title="Tear up the contract?"
+        eyebrow="Permanent action"
+        title="Delete this commitment?"
       >
-        <p className="text-sm leading-relaxed text-muted">
-          Deleting <span className="text-bone">{deleteTarget?.name}</span> also removes its check-ins
-          and breach history. This cannot be undone.
+        <p className="dialog-copy">
+          Deleting <strong>{deleteTarget?.name}</strong> also removes its check-ins and breach history.
+          This cannot be undone.
         </p>
-        <div className="mt-6 flex items-center justify-end gap-3">
-          <button type="button" onClick={() => setDeleteTarget(null)} className={btnGhost}>
-            Keep it
-          </button>
-          <button
+        <div className="form-actions">
+          <Button variant="ghost" type="button" onClick={() => setDeleteTarget(null)}>
+            Keep commitment
+          </Button>
+          <Button
+            variant="danger"
             type="button"
-            className="inline-flex items-center gap-2 rounded-full bg-rose px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition hover:bg-bone"
             onClick={() => {
               if (!deleteTarget) return
               const id = deleteTarget.id
@@ -242,8 +236,8 @@ export function HabitsPage() {
               void run(id, () => removeHabit(id))
             }}
           >
-            <Trash2 size={14} /> Delete for good
-          </button>
+            <Trash2 size={15} aria-hidden="true" /> Delete permanently
+          </Button>
         </div>
       </Modal>
     </div>

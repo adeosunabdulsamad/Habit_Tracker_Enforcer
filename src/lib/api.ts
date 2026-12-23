@@ -2,6 +2,7 @@ import { addDaysKey, dayOfWeek, todayKey } from './dates'
 import { findMissedDates } from './enforcement'
 import { backend } from './backend'
 import type {
+  CalendarLink,
   Checkin,
   CheckinStatus,
   Habit,
@@ -66,10 +67,11 @@ export interface Snapshot {
   habits: Habit[]
   checkins: Checkin[]
   strikes: Strike[]
+  calendarLinks: CalendarLink[]
 }
 
 export async function fetchAll(userId: string): Promise<Snapshot> {
-  const [habits, checkins, strikes] = await Promise.all([
+  const [habits, checkins, strikes, calendarLinks] = await Promise.all([
     backend().from('habits').select('*').eq('owner_id', userId).order('created_at', { ascending: true }),
     backend()
       .from('checkins')
@@ -77,11 +79,17 @@ export async function fetchAll(userId: string): Promise<Snapshot> {
       .eq('owner_id', userId)
       .order('checkin_date', { ascending: false }),
     backend().from('strikes').select('*').eq('owner_id', userId).order('missed_date', { ascending: false }),
+    backend()
+      .from('calendar_links')
+      .select('*')
+      .eq('owner_id', userId)
+      .order('created_at', { ascending: true }),
   ])
   return {
     habits: unwrap<Habit[]>(habits),
     checkins: unwrap<Checkin[]>(checkins),
     strikes: unwrap<Strike[]>(strikes),
+    calendarLinks: unwrap<CalendarLink[]>(calendarLinks),
   }
 }
 
@@ -219,6 +227,43 @@ export async function deleteCheckin(habitId: number, date: string): Promise<void
     .delete()
     .eq('habit_id', habitId)
     .eq('checkin_date', date)
+  if (result.error) throw result.error
+}
+
+/* ------------------------------ calendar links ----------------------------- */
+
+export async function fetchCalendarLinks(userId: string): Promise<CalendarLink[]> {
+  const result = await backend()
+    .from('calendar_links')
+    .select('*')
+    .eq('owner_id', userId)
+    .order('created_at', { ascending: true })
+  return unwrap<CalendarLink[]>(result)
+}
+
+/** Inserts or replaces the link for a habit. The unique habit_id makes this idempotent. */
+export async function saveCalendarLink(
+  habitId: number,
+  googleEventId: string,
+  calendarId = 'primary',
+): Promise<CalendarLink> {
+  const result = await backend()
+    .from('calendar_links')
+    .upsert(
+      {
+        habit_id: habitId,
+        google_event_id: googleEventId,
+        calendar_id: calendarId,
+      },
+      { onConflict: 'habit_id' },
+    )
+    .select('*')
+    .single()
+  return unwrap<CalendarLink>(result)
+}
+
+export async function deleteCalendarLink(habitId: number): Promise<void> {
+  const result = await backend().from('calendar_links').delete().eq('habit_id', habitId)
   if (result.error) throw result.error
 }
 
