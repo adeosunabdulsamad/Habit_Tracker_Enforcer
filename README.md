@@ -6,10 +6,10 @@ when you fall behind.
 > Built for the [AWS Amplify Your Ideas](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas)
 > hackathon · Category: **#daily-life-enhancement**
 
-- **Live app (preview):** https://preview-nhyo--habit-enforcer.amplify.app
+- **Live app (preview):** https://habit-enforcer.amplify.app/
 - **Source:** https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer
-- **Demo video:** `docs/DEMO_SCRIPT.md` (recording script)
-- **Build article:** `docs/ARTICLE.md` (submission draft)
+- **Demo video:** `docs/#AWSAmplifyCompetition Habit Enforcer.mp4` [Video link](https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer/blob/main/docs/%23AWSAmplifyCompetition%20Habit%20Enforcer.mp4)
+- **Build article:** `docs/ARTICLE.md` [article link](https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer/blob/main/docs/ARTICLE.md)
 
 ![Dashboard](docs/screenshot-dashboard.png)
 
