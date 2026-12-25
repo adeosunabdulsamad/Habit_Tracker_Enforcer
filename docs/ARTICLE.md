@@ -2,8 +2,8 @@
 
 **Category:** #daily-life-enhancement
 
-**Live app:** https://preview-nhyo--habit-enforcer.amplify.app · **Repository:**
-https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer · **Demo video:** _add after recording_
+**Live app:** https://habit-enforcer.amplify.app/ · **Repository:**
+https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer · **Demo video:** [Video link](https://github.com/adeosunabdulsamad/Habit_Tracker_Enforcer/blob/main/docs/%23AWSAmplifyCompetition%20Habit%20Enforcer.mp4)
 
 ## The problem: habit trackers are too polite
 
